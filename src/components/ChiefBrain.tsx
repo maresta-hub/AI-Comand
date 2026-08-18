@@ -11,7 +11,7 @@ interface ChiefBrainProps {
     voiceState: VoiceState;
 }
 
-// Inti Utama Berpijar (Glowing Core)
+
 function CoreOrb({ voiceState }: { voiceState: VoiceState }) {
     const meshRef = useRef<THREE.Mesh>(null);
     const glowRef = useRef<THREE.Mesh>(null);
@@ -32,18 +32,20 @@ function CoreOrb({ voiceState }: { voiceState: VoiceState }) {
 
     return (
         <group>
-        {/* Inner Dense Energy Core */}
+        {}
         <mesh ref={meshRef}>
             <icosahedronGeometry args={[1.2, 16]} />
-            <meshBasicMaterial
-            color={coreColor}
+            <meshStandardMaterial
+            color="#00f0ff"
             wireframe
+            emissive="#00f0ff"
+            emissiveIntensity={0.6}
             transparent
-            opacity={0.8}
+            opacity={0.45}
             />
         </mesh>
 
-        {/* Volumetric Core Glow Aura */}
+        {}
         <mesh ref={glowRef}>
             <sphereGeometry args={[1.4, 32, 32]} />
             <meshBasicMaterial
@@ -54,7 +56,7 @@ function CoreOrb({ voiceState }: { voiceState: VoiceState }) {
             />
         </mesh>
 
-        {/* Deep Center Purity Orb */}
+        {}
         <mesh>
             <sphereGeometry args={[0.7, 32, 32]} />
             <meshBasicMaterial color="#ffffff" transparent opacity={0.9} />
@@ -63,7 +65,7 @@ function CoreOrb({ voiceState }: { voiceState: VoiceState }) {
     );
 }
 
-// Cincin HUD Sci-Fi Berlapis (Concentric Sci-Fi Rings)
+
 function SciFiRings({ voiceState }: { voiceState: VoiceState }) {
     const ring1 = useRef<THREE.Group>(null);
     const ring2 = useRef<THREE.Group>(null);
@@ -76,7 +78,7 @@ function SciFiRings({ voiceState }: { voiceState: VoiceState }) {
 
     return (
         <group>
-        {/* Cincin Utama 1 */}
+        {}
         <group ref={ring1} rotation={[Math.PI / 2.5, 0, 0]}>
             <mesh>
             <ringGeometry args={[2.2, 2.24, 64]} />
@@ -99,7 +101,7 @@ function SciFiRings({ voiceState }: { voiceState: VoiceState }) {
     );
 }
 
-// Ribbon Gelombang Suara Horizontal (Voice Waveform Ribbons)
+
 function WaveformRibbons({ voiceState }: { voiceState: VoiceState }) {
     const lineRef = useRef<THREE.LineSegments>(null);
 
@@ -147,7 +149,7 @@ function WaveformRibbons({ voiceState }: { voiceState: VoiceState }) {
     );
 }
 
-// Partikel Energi Melayang
+
 function EnergyParticles({ voiceState }: { voiceState: VoiceState }) {
     const pointsRef = useRef<THREE.Points>(null);
     const count = 600;

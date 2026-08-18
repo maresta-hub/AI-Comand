@@ -20,3 +20,23 @@ body {
   border: 1px solid rgba(0, 240, 255, 0.15);
   box-shadow: 0 0 20px rgba(0, 240, 255, 0.05);
 }
+
+/* Awwwards Cybernetic Scanlines & Background Grid */
+.bg-cyber-grid {
+  background-image: 
+    linear-gradient(to right, rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 240, 255, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.scanlines {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0) 50%,
+    rgba(0, 240, 255, 0.03) 50%,
+    rgba(0, 240, 255, 0.03)
+  );
+  background-size: 100% 4px;
+  pointer-events: none;
+}
