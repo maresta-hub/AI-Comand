@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ChiefBrain from "@/components/ChiefBrain";
 import {
   Cpu, Activity, Network, ClipboardCheck, Wallet, 
@@ -12,6 +12,22 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState("brain");
   const [voiceState, setVoiceState] = useState<"listening" | "processing" | "speaking">("listening");
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Deteksi ukuran layar secara aman untuk Next.js SSR
+  useEffect(() => {
+    const checkScreen = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      if (mobile) {
+        setIsCollapsed(true);
+      }
+    };
+
+    checkScreen();
+    window.addEventListener("resize", checkScreen);
+    return () => window.removeEventListener("resize", checkScreen);
+  }, []);
 
   const navigation = [
     { id: "brain", label: "Chief Brain", icon: Cpu, milestone: "M1" },
@@ -27,13 +43,16 @@ export default function Home() {
 
   return (
     <main className="relative w-screen h-screen bg-[#020617] overflow-hidden flex font-sans bg-cyber-grid">
+      {/* Scanlines Overlay */}
       <div className="absolute inset-0 scanlines z-10 pointer-events-none" />
 
-      {/* 1. COLLAPSIBLE SIDEBAR */}
+      {/* 1. SIDEBAR NAVIGATION */}
       <aside
-        className={`${
-          isCollapsed ? "w-16 px-2" : "w-64 px-4"
-        } h-full bg-[#020617]/90 backdrop-blur-md border-r border-[#00f0ff]/15 py-4 flex flex-col z-30 shrink-0 transition-all duration-300 ease-in-out absolute md:relative`}
+        className={`fixed md:relative z-40 h-full bg-[#020617]/95 md:bg-[#020617]/90 backdrop-blur-md border-r border-[#00f0ff]/15 py-4 flex flex-col shrink-0 transition-all duration-300 ease-in-out ${
+          isCollapsed 
+            ? "-translate-x-full md:translate-x-0 md:w-16 md:px-2" 
+            : "w-64 px-4 translate-x-0 shadow-[10px_0_30px_rgba(0,0,0,0.9)]"
+        }`}
       >
         <div className="flex items-center justify-between py-3 mb-6 border-b border-[#00f0ff]/10">
           {!isCollapsed && (
@@ -61,7 +80,10 @@ export default function Home() {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  if (isMobile) setIsCollapsed(true);
+                }}
                 title={isCollapsed ? item.label : undefined}
                 className={`w-full flex items-center ${
                   isCollapsed ? "justify-center px-0 py-3" : "justify-between px-3 py-2.5"
@@ -90,11 +112,7 @@ export default function Home() {
         </nav>
 
         <div className="pt-4 border-t border-[#00f0ff]/10 text-[10px] font-mono text-slate-400">
-          {isCollapsed ? (
-            <div className="flex justify-center">
-              <span className="w-2 h-2 rounded-full bg-[#00f0ff] animate-ping" />
-            </div>
-          ) : (
+          {!isCollapsed ? (
             <div className="space-y-1">
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#00f0ff] animate-ping" />
@@ -102,19 +120,33 @@ export default function Home() {
               </div>
               <div className="text-[9px] text-slate-500 truncate">NEXT.JS 16 // THREE.JS</div>
             </div>
+          ) : (
+            <div className="flex justify-center">
+              <span className="w-2 h-2 rounded-full bg-[#00f0ff] animate-ping" />
+            </div>
           )}
         </div>
       </aside>
 
-      {/* 2. MAIN 3D VIEWPORT */}
-      <div className="flex-1 relative h-full">
+      {/* MOBILE TRIGGER BUTTON FOR SIDEBAR */}
+      {isCollapsed && isMobile && (
+        <button
+          onClick={() => setIsCollapsed(false)}
+          className="fixed top-3 left-3 z-30 p-2 rounded-xl bg-[#020617]/80 backdrop-blur-md border border-[#00f0ff]/30 text-[#00f0ff]"
+        >
+          <PanelLeft className="w-5 h-5" />
+        </button>
+      )}
+
+      {/* 2. MAIN 3D VIEWPORT & HUD OVERLAYS */}
+      <div className="flex-1 relative h-full w-full">
         <ChiefBrain voiceState={voiceState} />
 
         {/* TOP BAR HUD */}
-        <header className="absolute top-4 left-4 right-4 md:top-6 md:left-6 md:right-6 flex justify-between items-center hud-panel px-4 py-3 md:px-6 md:py-3.5 rounded-xl z-20">
+        <header className={`absolute top-3 ${isMobile ? "left-14" : "left-6"} right-3 md:top-6 md:right-6 flex justify-between items-center hud-panel px-3 py-2 md:px-6 md:py-3.5 rounded-xl z-20`}>
           <div>
-            <h2 className="text-xs md:text-base font-bold tracking-widest text-[#00f0ff] flex items-center gap-2 uppercase">
-              <currentNav.icon className="w-4 h-4" /> {currentNav.label}
+            <h2 className="text-[11px] md:text-base font-bold tracking-widest text-[#00f0ff] flex items-center gap-1.5 uppercase">
+              <currentNav.icon className="w-3.5 h-3.5 md:w-4 md:h-4" /> {currentNav.label}
             </h2>
             <p className="text-[9px] md:text-[11px] text-slate-400 font-mono hidden sm:block">
               {activeTab === "brain" 
@@ -122,19 +154,19 @@ export default function Home() {
                 : `Active View Placeholder for ${currentNav.milestone}`}
             </p>
           </div>
-          <div className="flex items-center gap-3 md:gap-6 text-[10px] md:text-xs font-mono">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#00f0ff] animate-ping" />
+          <div className="flex items-center gap-2 md:gap-6 text-[10px] md:text-xs font-mono">
+            <div className="flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#00f0ff] animate-ping" />
               <span className="text-[#00f0ff]">38ms</span>
             </div>
             <div className="text-slate-300 hidden sm:block">UPTIME: 14d 06h</div>
           </div>
         </header>
 
-        {/* RIGHT TELEMETRY HUD PANEL (RESPONSIVE) */}
-        <div className="absolute top-20 right-4 md:top-28 md:right-6 w-60 md:w-72 hud-panel p-3 md:p-4 rounded-xl z-20 space-y-3 md:space-y-4 text-[11px] md:text-xs font-mono opacity-80 hover:opacity-100 transition-opacity">
-          <div className="text-[#00f0ff] font-bold border-b border-[#00f0ff]/20 pb-1.5 flex items-center gap-2">
-            <Activity className="w-4 h-4" /> TELEMETRY
+        {/* RIGHT TELEMETRY HUD PANEL (DESKTOP ONLY) */}
+        <div className="absolute top-28 right-6 w-72 hud-panel p-4 rounded-xl z-20 space-y-4 text-xs font-mono opacity-80 hover:opacity-100 transition-opacity hidden md:block">
+          <div className="text-[#00f0ff] font-bold border-b border-[#00f0ff]/20 pb-2 flex items-center gap-2">
+            <Activity className="w-4 h-4" /> SYSTEM TELEMETRY
           </div>
 
           <div>
@@ -149,8 +181,8 @@ export default function Home() {
 
           <div>
             <div className="flex justify-between text-slate-300 mb-1">
-              <span>MEMORY</span>
-              <span className="text-[#8b5cf6]">12.8 GB</span>
+              <span>MEMORY USAGE</span>
+              <span className="text-[#8b5cf6]">12.8 / 64 GB</span>
             </div>
             <div className="w-full bg-slate-800/80 h-1.5 rounded-full overflow-hidden">
               <div className="bg-[#8b5cf6] h-full w-[20%]" />
@@ -159,49 +191,50 @@ export default function Home() {
 
           <div>
             <div className="flex justify-between text-slate-300 mb-1">
-              <span>AGENTS</span>
-              <span className="text-emerald-400">9 / 9</span>
+              <span>ACTIVE AGENTS</span>
+              <span className="text-emerald-400">9 / 9 ONLINE</span>
             </div>
             <div className="w-full bg-slate-800/80 h-1.5 rounded-full overflow-hidden">
               <div className="bg-emerald-400 h-full w-[100%]" />
             </div>
           </div>
 
-          <div className="pt-2 border-t border-[#00f0ff]/10 space-y-1 text-[10px] text-slate-400 hidden sm:block">
+          <div className="pt-2 border-t border-[#00f0ff]/10 space-y-1 text-[11px] text-slate-400">
             <div className="flex items-center gap-1.5 text-slate-300">
-              <Terminal className="w-3.5 h-3.5 text-[#00f0ff]" /> LOGS
+              <Terminal className="w-3.5 h-3.5 text-[#00f0ff]" /> SYSTEM LOGS
             </div>
-            <p className="text-[9px] text-slate-500 font-mono">22:41:03 Neural core initialized.</p>
+            <p className="text-[10px] text-slate-500 font-mono">22:41:03 Neural core initialized.</p>
+            <p className="text-[10px] text-slate-500 font-mono">22:40:12 Telemetry streaming live.</p>
           </div>
         </div>
 
-        {/* BOTTOM VOICE CONTROLS */}
-        <div className="absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-1.5 md:gap-3 hud-panel px-3 py-1.5 md:px-4 md:py-2 rounded-full z-20 max-w-[90vw] overflow-x-auto">
+        {/* BOTTOM VOICE CONTROLS (RESPONSIVE & CLEARANCE FIX) */}
+        <div className="absolute bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 flex items-center justify-between gap-1.5 md:gap-3 hud-panel px-3 py-2 md:px-4 md:py-2.5 rounded-full z-20 w-[88%] max-w-md shadow-[0_0_20px_rgba(0,0,0,0.8)]">
           <button
             onClick={() => setVoiceState("listening")}
-            className={`flex items-center gap-1.5 md:gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-full text-[10px] md:text-xs font-semibold transition-all whitespace-nowrap ${
+            className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-1.5 md:py-2 rounded-full text-[10px] md:text-xs font-semibold transition-all whitespace-nowrap ${
               voiceState === "listening" ? "bg-[#00f0ff] text-slate-950 shadow-[0_0_15px_#00f0ff]" : "text-slate-300 hover:text-white"
             }`}
           >
-            <Mic className="w-3.5 h-3.5" /> LISTENING
+            <Mic className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" /> LISTENING
           </button>
 
           <button
             onClick={() => setVoiceState("processing")}
-            className={`flex items-center gap-1.5 md:gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-full text-[10px] md:text-xs font-semibold transition-all whitespace-nowrap ${
+            className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-1.5 md:py-2 rounded-full text-[10px] md:text-xs font-semibold transition-all whitespace-nowrap ${
               voiceState === "processing" ? "bg-[#8b5cf6] text-white shadow-[0_0_15px_#8b5cf6]" : "text-slate-300 hover:text-white"
             }`}
           >
-            <Cpu className="w-3.5 h-3.5" /> PROCESSING
+            <Cpu className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" /> PROCESSING
           </button>
 
           <button
             onClick={() => setVoiceState("speaking")}
-            className={`flex items-center gap-1.5 md:gap-2 px-3 py-1.5 md:px-4 md:py-2 rounded-full text-[10px] md:text-xs font-semibold transition-all whitespace-nowrap ${
+            className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-1.5 md:py-2 rounded-full text-[10px] md:text-xs font-semibold transition-all whitespace-nowrap ${
               voiceState === "speaking" ? "bg-[#38bdf8] text-slate-950 shadow-[0_0_15px_#38bdf8]" : "text-slate-300 hover:text-white"
             }`}
           >
-            <Radio className="w-3.5 h-3.5" /> SPEAKING
+            <Radio className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" /> SPEAKING
           </button>
         </div>
       </div>
