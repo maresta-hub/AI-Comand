@@ -32,23 +32,15 @@ const RING4_BOTTOM = 0.70;
 const RING4_BOTTOM_SHOULDER = 0.745;
 
 const GAP_POINTS = 300;
-const GAP_ROWS = 15;
+const GAP_ROWS = 11;
 const GAP_PARTICLES = 1350;
-const RING4_GAP_POINTS = 260;
-const RING4_GAP_ROWS = 13;
-const RING4_GAP_PARTICLES = 520;
-const RING3_OPEN_GAP_ROWS = 7;
-const RING4_OPEN_GAP_ROWS = 7;
-const RING3_OPEN_GAP_PARTICLES = 520;
-const RING4_OPEN_GAP_PARTICLES = 360;
-
-const OPEN_FIELD_SPREAD = 1.55;
-const SIDE_PLASMA_START_R3 = 1.78;
-const SIDE_PLASMA_START_R4 = 2.12;
-const SIDE_PLASMA_END = 5.20;
-const SIDE_PLASMA_FADE = 0.34;
-const SIDE_GROUP_GAP = 0.095;
-const SIDE_PLASMA_SPILL = 0.26;
+const RING4_GAP_POINTS = 300;
+const RING4_GAP_ROWS = 11;
+const RING4_GAP_PARTICLES = 1350;
+const VERTICAL_PLASMA_SHELLS = 5;
+const VERTICAL_PLASMA_POINTS = 260;
+const VERTICAL_PLASMA_PARTICLES = 950;
+const VERTICAL_PLASMA_AUDIO = 0.55;
 
 const WAVE_SPEED = 1.55;
 const AUDIO_SMOOTH = 0.085;
@@ -197,8 +189,7 @@ function samplePath(
   const wave2 = Math.sin(
     x * 7.9 +
       time * 2.15 +
-      phase * 1.7 +
-      RING4_SIDE_PHASE_SHIFT * 0.35,
+      phase * 1.7,
   );
 
   const wave3 = Math.sin(
@@ -717,182 +708,6 @@ function sampleRing4Path(
   };
 }
 
-
-function sidePlasmaMask(
-  x: number,
-  start: number,
-) {
-  const distance = Math.abs(x);
-
-  const enter =
-    THREE.MathUtils.smoothstep(
-      distance,
-      start,
-      start + SIDE_PLASMA_FADE,
-    );
-
-  const exit =
-    1 -
-    THREE.MathUtils.smoothstep(
-      distance,
-      SIDE_PLASMA_END,
-      SIDE_PLASMA_END + 0.65,
-    );
-
-  return enter * exit;
-}
-
-function sampleRing3SideWave(
-  x: number,
-  phase: number,
-  time: number,
-  audio: number,
-) {
-  const mask =
-    sidePlasmaMask(
-      x,
-      SIDE_PLASMA_START_R3,
-    );
-
-  const gain =
-    1 + audio * 0.90;
-
-  const primary =
-    Math.sin(
-      x * 3.15 -
-        time * WAVE_SPEED +
-        phase,
-    );
-
-  const secondary =
-    Math.sin(
-      x * 7.9 +
-        time * 2.15 +
-        phase * 1.7,
-    );
-
-  const detail =
-    Math.sin(
-      x * 13.8 -
-        time * 3.25 +
-        phase * 2.3,
-    );
-
-  const amplitude =
-    (
-      SIDE_BASE_AMPLITUDE +
-      Math.min(
-        Math.abs(x),
-        4.5,
-      ) * 0.030
-    ) * gain;
-
-  return {
-    x,
-    center:
-      primary * amplitude +
-      secondary *
-        SIDE_SECONDARY_AMPLITUDE +
-      detail *
-        SIDE_DETAIL_AMPLITUDE,
-    mask,
-  };
-}
-
-function sampleRing4SideWave(
-  x: number,
-  phase: number,
-  time: number,
-  audio: number,
-) {
-  const mask =
-    sidePlasmaMask(
-      x,
-      SIDE_PLASMA_START_R4,
-    );
-
-  const distance =
-    Math.abs(x);
-
-  const crossEnvelope =
-    THREE.MathUtils.clamp(
-      distance /
-        SIDE_CROSS_ZONE,
-      0,
-      1,
-    );
-
-  const gain =
-    1 + audio * 0.90;
-
-  const primary =
-    Math.sin(
-      x *
-        (
-          3.15 +
-          RING4_SIDE_FREQ_SHIFT *
-            crossEnvelope
-        ) -
-        time * WAVE_SPEED +
-        phase +
-        RING4_SIDE_PHASE_SHIFT,
-    );
-
-  const secondary =
-    Math.sin(
-      x * 7.9 +
-        time * 2.15 +
-        phase * 1.7,
-    );
-
-  const detail =
-    Math.sin(
-      x * 13.8 -
-        time * 3.25 +
-        phase * 2.3,
-    );
-
-  const amplitude =
-    (
-      SIDE_BASE_AMPLITUDE +
-      Math.min(
-        distance,
-        4.5,
-      ) * 0.030
-    ) * gain;
-
-  const crossWave =
-    Math.sin(
-      x * 2.35 -
-        time * 1.25 +
-        phase * 0.72,
-    ) *
-    (
-      0.022 +
-      audio * 0.026
-    );
-
-  return {
-    x,
-    center:
-      primary * amplitude +
-      secondary *
-        SIDE_SECONDARY_AMPLITUDE +
-      detail *
-        SIDE_DETAIL_AMPLITUDE +
-      crossWave *
-        (
-          0.55 +
-          0.45 *
-            Math.cos(
-              x * 1.4 +
-                time * 0.75,
-            )
-        ),
-    mask,
-  };
-}
-
 function makeLine(
   config: StrandConfig,
 ) {
@@ -987,96 +802,125 @@ const GAP_FRAGMENT = `
   uniform vec3 uColor;
   uniform float uOpacity;
   uniform float uAudio;
+  uniform float uTime;
 
   void main() {
-    float edgeFade =
-      smoothstep(
-        0.02,
-        0.22,
-        vUv.y
-      ) *
-      smoothstep(
-        0.98,
-        0.78,
-        vUv.y
-      );
+    float sideDistance =
+      abs(vUv.x - 0.5) * 2.0;
 
     /*
-     * The center of the gap is the brightest area.
-     * This is deliberately NOT an edge/line glow.
+     * Keep the horizontal wave body present across the field,
+     * but concentrate energy toward left/right where the wave
+     * visually travels. The central ring zone stays controlled.
      */
-    float core =
+    float sideEnvelope =
+      0.28 +
+      smoothstep(
+        0.10,
+        0.46,
+        sideDistance
+      ) * 0.84;
+
+    float centerSuppression =
       1.0 -
-      abs(
-        vUv.y * 2.0 -
-        1.0
-      );
-
-    /* Broader luminous body across the gap. */
-    core = pow(
-      max(core, 0.0),
-      0.24
-    );
-
-    float plasmaNoise =
-      0.74 +
-      0.26 *
-      sin(
-        vUv.x * 44.0 -
-        vUv.y * 15.0 +
-        uAudio * 5.0
-      );
-
-    float plasmaCloud =
-      0.72 +
-      0.28 *
-      sin(
-        vUv.x * 13.0 +
-        vUv.y * 8.0 -
-        uAudio * 3.0
-      );
-
-    float plasmaBand =
-      0.86 +
-      0.14 *
-      sin(
-        vUv.x * 24.0 -
-        vUv.y * 5.0 +
-        uAudio * 7.0
-      );
-
-    float centerBloom =
+      0.58 *
       exp(
         -pow(
-          (vUv.x - 0.5) * 3.0,
+          (vUv.x - 0.5) * 4.2,
           2.0
         )
       );
 
-    float energy =
-      core *
-      edgeFade *
-      plasmaNoise *
-      plasmaCloud *
-      plasmaBand *
-      (0.78 + 0.22 * sin(vUv.x * 70.0 + vUv.y * 15.0 - uAudio * 9.0)) *
-      vFlow *
-      (0.88 + centerBloom * 0.22);
+    float edgeFade =
+      smoothstep(
+        0.004,
+        0.055,
+        vUv.y
+      ) *
+      smoothstep(
+        0.996,
+        0.945,
+        vUv.y
+      );
 
-    /*
-     * Strong enough to be visible against the dark background.
-     * The material remains transparent and additive.
-     */
+    float transverse =
+      0.80 +
+      0.20 *
+      (
+        1.0 -
+        abs(
+          vUv.y * 2.0 -
+          1.0
+        )
+      );
+
+    float waveCloudA =
+      sin(
+        vUv.x * 11.0 -
+        uTime * 1.15 +
+        vUv.y * 4.0
+      );
+
+    float waveCloudB =
+      sin(
+        vUv.x * 23.0 +
+        uTime * 1.75 -
+        vUv.y * 7.0
+      );
+
+    float waveCloudC =
+      sin(
+        vUv.x * 41.0 -
+        uTime * 2.65 +
+        vUv.y * 13.0
+      );
+
+    float cloud =
+      0.70 +
+      0.16 * waveCloudA +
+      0.09 * waveCloudB +
+      0.05 * waveCloudC;
+
+    float movingHotspot =
+      0.74 +
+      0.26 *
+      sin(
+        vUv.x * 58.0 -
+        uTime * 3.1 +
+        vUv.y * 15.0
+      );
+
+    float turbulence =
+      0.88 +
+      0.12 *
+      sin(
+        vUv.x * 76.0 -
+        uTime * 4.4 +
+        vUv.y * 24.0
+      );
+
+    float energy =
+      sideEnvelope *
+      centerSuppression *
+      edgeFade *
+      transverse *
+      cloud *
+      movingHotspot *
+      turbulence *
+      vFlow *
+      (
+        1.0 +
+        uAudio * 0.30
+      );
+
     float alpha =
       energy *
       (
-        uOpacity +
-        uAudio * 0.28
+        uOpacity * 1.02 +
+        uAudio * 0.24
       );
 
-    if (
-      alpha < 0.001
-    ) discard;
+    if (alpha < 0.0008) discard;
 
     gl_FragColor =
       vec4(
@@ -1085,6 +929,11 @@ const GAP_FRAGMENT = `
       );
   }
 `;
+
+
+
+
+
 
 function makeGapVolume(
   color: THREE.Color,
@@ -1183,100 +1032,6 @@ function makeGapVolume(
   };
 }
 
-
-
-function makeOpenPlasmaVolume(
-  points: number,
-  rows: number,
-  color: THREE.Color,
-  opacity: number,
-  phase: number,
-) {
-  const vertexCount =
-    points * rows;
-
-  const positions =
-    new Float32Array(
-      vertexCount * 3,
-    );
-
-  const uvs =
-    new Float32Array(
-      vertexCount * 2,
-    );
-
-  const indices: number[] = [];
-
-  for (
-    let i = 0;
-    i < points - 1;
-    i++
-  ) {
-    for (
-      let row = 0;
-      row < rows - 1;
-      row++
-    ) {
-      const a =
-        i * rows + row;
-      const b = a + 1;
-      const c =
-        (i + 1) * rows + row;
-      const d = c + 1;
-
-      indices.push(
-        a, b, c,
-        b, d, c,
-      );
-    }
-  }
-
-  const geometry =
-    new THREE.BufferGeometry();
-
-  geometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(
-      positions,
-      3,
-    ),
-  );
-
-  geometry.setAttribute(
-    "uv",
-    new THREE.BufferAttribute(
-      uvs,
-      2,
-    ),
-  );
-
-  geometry.setIndex(indices);
-
-  const material =
-    new THREE.ShaderMaterial({
-      vertexShader: GAP_VERTEX,
-      fragmentShader: GAP_FRAGMENT,
-      transparent: true,
-      depthWrite: false,
-      depthTest: true,
-      side: THREE.DoubleSide,
-      blending:
-        THREE.AdditiveBlending,
-      uniforms: {
-        uTime: { value: 0 },
-        uAudio: { value: 0 },
-        uColor: { value: color },
-        uOpacity: { value: opacity },
-      },
-    });
-
-  return {
-    geometry,
-    material,
-    phase,
-  };
-}
-
 function makeRing4GapVolume(
   color: THREE.Color,
   opacity: number,
@@ -1287,10 +1042,14 @@ function makeRing4GapVolume(
     RING4_GAP_ROWS;
 
   const positions =
-    new Float32Array(vertexCount * 3);
+    new Float32Array(
+      vertexCount * 3,
+    );
 
   const uvs =
-    new Float32Array(vertexCount * 2);
+    new Float32Array(
+      vertexCount * 2,
+    );
 
   const indices: number[] = [];
 
@@ -1308,6 +1067,7 @@ function makeRing4GapVolume(
         i * RING4_GAP_ROWS + row;
 
       const b = a + 1;
+
       const c =
         (i + 1) *
           RING4_GAP_ROWS +
@@ -1316,8 +1076,12 @@ function makeRing4GapVolume(
       const d = c + 1;
 
       indices.push(
-        a, b, c,
-        b, d, c,
+        a,
+        b,
+        c,
+        b,
+        d,
+        c,
       );
     }
   }
@@ -1345,18 +1109,25 @@ function makeRing4GapVolume(
 
   const material =
     new THREE.ShaderMaterial({
-      vertexShader: GAP_VERTEX,
-      fragmentShader: GAP_FRAGMENT,
+      vertexShader:
+        GAP_VERTEX,
+      fragmentShader:
+        GAP_FRAGMENT,
       transparent: true,
       depthWrite: false,
       depthTest: true,
       side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
+      blending:
+        THREE.AdditiveBlending,
       uniforms: {
         uTime: { value: 0 },
         uAudio: { value: 0 },
-        uColor: { value: color },
-        uOpacity: { value: opacity },
+        uColor: {
+          value: color,
+        },
+        uOpacity: {
+          value: opacity,
+        },
       },
     });
 
@@ -1364,6 +1135,306 @@ function makeRing4GapVolume(
     geometry,
     material,
     phase,
+  };
+}
+
+function makeRing4GapParticles() {
+  const count =
+    RING4_GAP_PARTICLES;
+
+  const positions =
+    new Float32Array(
+      count * 3,
+    );
+
+  const phase =
+    new Float32Array(count);
+
+  const width =
+    new Float32Array(count);
+
+  for (
+    let i = 0;
+    i < count;
+    i++
+  ) {
+    phase[i] =
+      Math.random();
+
+    width[i] =
+      Math.random();
+  }
+
+  const geometry =
+    new THREE.BufferGeometry();
+
+  geometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(
+      positions,
+      3,
+    ),
+  );
+
+  const material =
+    new THREE.PointsMaterial({
+      color: ELECTRIC,
+      size: 0.0095,
+      transparent: true,
+      opacity: 0.20,
+      blending:
+        THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: true,
+      sizeAttenuation: true,
+    });
+
+  return {
+    geometry,
+    material,
+    positions,
+    phase,
+    width,
+    count,
+  };
+}
+
+
+
+const VERTICAL_SHELL_VERTEX = `
+  varying float vPlasma;
+
+  attribute float shellSeed;
+
+  uniform float uTime;
+  uniform float uAudio;
+  uniform float uPhase;
+
+  void main() {
+    float waveA =
+      sin(
+        position.y * 10.0 -
+        uTime * 1.6 +
+        uPhase
+      );
+
+    float waveB =
+      sin(
+        position.x * 13.0 +
+        uTime * 2.2 +
+        uPhase * 1.7
+      );
+
+    vPlasma =
+      0.72 +
+      waveA * 0.15 +
+      waveB * 0.10 +
+      uAudio * 0.18;
+
+    vec3 p =
+      position;
+
+    float breathing =
+      1.0 +
+      (
+        0.010 +
+        uAudio * 0.020
+      ) *
+      sin(
+        atan(
+          p.y,
+          p.x
+        ) * 4.0 -
+        uTime * 1.15 +
+        uPhase
+      );
+
+    p.xy *= breathing;
+
+    gl_Position =
+      projectionMatrix *
+      modelViewMatrix *
+      vec4(
+        p,
+        1.0
+      );
+  }
+`;
+
+const VERTICAL_SHELL_FRAGMENT = `
+  varying float vPlasma;
+
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  uniform float uTime;
+
+  void main() {
+    float shimmer =
+      0.72 +
+      0.28 *
+      sin(
+        gl_FragCoord.x * 0.035 +
+        gl_FragCoord.y * 0.018 -
+        uTime * 3.4
+      );
+
+    float alpha =
+      uOpacity *
+      vPlasma *
+      shimmer;
+
+    if (alpha < 0.004)
+      discard;
+
+    gl_FragColor =
+      vec4(
+        uColor,
+        alpha
+      );
+  }
+`;
+
+function makeVerticalPlasmaShell(
+  ring: 3 | 4,
+  shellIndex: number,
+  color: THREE.Color,
+) {
+  const geometry =
+    new THREE.BufferGeometry();
+
+  geometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(
+      new Float32Array(
+        VERTICAL_PLASMA_POINTS * 3,
+      ),
+      3,
+    ),
+  );
+
+  const material =
+    new THREE.ShaderMaterial({
+      vertexShader:
+        VERTICAL_SHELL_VERTEX,
+      fragmentShader:
+        VERTICAL_SHELL_FRAGMENT,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      side: THREE.DoubleSide,
+      blending:
+        THREE.AdditiveBlending,
+      toneMapped: false,
+      uniforms: {
+        uTime: {
+          value: 0,
+        },
+        uAudio: {
+          value: 0,
+        },
+        uPhase: {
+          value:
+            shellIndex *
+            0.72,
+        },
+        uColor: {
+          value: color,
+        },
+        uOpacity: {
+          value:
+            ring === 3
+              ? 0.12
+              : 0.095,
+        },
+      },
+    });
+
+  return {
+    geometry,
+    material,
+    ring,
+    shellIndex,
+    color,
+  };
+}
+
+function makeVerticalPlasmaParticles() {
+  const count =
+    VERTICAL_PLASMA_PARTICLES;
+
+  const positions =
+    new Float32Array(
+      count * 3,
+    );
+
+  const phase =
+    new Float32Array(count);
+
+  const ring =
+    new Float32Array(count);
+
+  const shell =
+    new Float32Array(count);
+
+  const seed =
+    new Float32Array(count);
+
+  for (
+    let i = 0;
+    i < count;
+    i++
+  ) {
+    phase[i] =
+      Math.random() *
+      Math.PI *
+      2;
+
+    ring[i] =
+      Math.random() < 0.52
+        ? 3
+        : 4;
+
+    shell[i] =
+      Math.random();
+
+    seed[i] =
+      Math.random();
+  }
+
+  const geometry =
+    new THREE.BufferGeometry();
+
+  geometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(
+      positions,
+      3,
+    ),
+  );
+
+  const material =
+    new THREE.PointsMaterial({
+      color: CYAN,
+      size: 0.0085,
+      transparent: true,
+      opacity: 0.20,
+      blending:
+        THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: true,
+      sizeAttenuation: true,
+      toneMapped: false,
+    });
+
+  return {
+    geometry,
+    material,
+    positions,
+    phase,
+    ring,
+    shell,
+    seed,
+    count,
   };
 }
 
@@ -1449,6 +1520,80 @@ export default function PlasmaInnerCapture({
     [],
   );
 
+  /*
+   * RING 3 PLASMA GLOW
+   *
+   * Same exact path as the Ring-3 line groups.
+   * These are glow passes, not new wave geometry.
+   */
+  const ring3GlowLines = useMemo(
+    () =>
+      STRANDS.map(
+        (config) => ({
+          config,
+          ...makeSoftGlowLine(
+            config,
+            0.50,
+            config.branch > 0
+              ? -0.006
+              : 0.006,
+          ),
+        }),
+      ),
+    [],
+  );
+
+  const ring3AtmosphereLines = useMemo(
+    () =>
+      STRANDS.map(
+        (config) => ({
+          config,
+          ...makeSoftGlowLine(
+            config,
+            0.28,
+            config.branch > 0
+              ? -0.010
+              : 0.010,
+          ),
+        }),
+      ),
+    [],
+  );
+
+  const ring3HaloWideLines = useMemo(
+    () =>
+      STRANDS.map(
+        (config) => ({
+          config,
+          ...makeSoftGlowLine(
+            config,
+            0.16,
+            config.branch > 0
+              ? -0.014
+              : 0.014,
+          ),
+        }),
+      ),
+    [],
+  );
+
+  const ring3HaloOuterLines = useMemo(
+    () =>
+      STRANDS.map(
+        (config) => ({
+          config,
+          ...makeSoftGlowLine(
+            config,
+            0.085,
+            config.branch > 0
+              ? -0.020
+              : 0.020,
+          ),
+        }),
+      ),
+    [],
+  );
+
   const ring4GlowLines = useMemo(
     () =>
       RING4_STRANDS.map(
@@ -1522,21 +1667,115 @@ export default function PlasmaInnerCapture({
     [],
   );
 
+  /*
+   * VERTICAL PLASMA SHELLS
+   *
+   * These are the missing reference layer:
+   * multiple luminous, vertically structured plasma contours
+   * that wrap around Ring 3 and Ring 4.
+   *
+   * They are not replacements for the horizontal wave. They
+   * complement it, producing the stacked plasma composition
+   * visible in the reference.
+   */
+  const verticalRing3Shells =
+    useMemo(
+      () =>
+        Array.from(
+          {
+            length:
+              VERTICAL_PLASMA_SHELLS,
+          },
+          (_, shellIndex) =>
+            makeVerticalPlasmaShell(
+              3,
+              shellIndex,
+              shellIndex % 2 === 0
+                ? CYAN
+                : shellIndex === 1
+                ? ELECTRIC
+                : VIOLET,
+            ),
+        ),
+      [],
+    );
+
+  const verticalRing4Shells =
+    useMemo(
+      () =>
+        Array.from(
+          {
+            length:
+              VERTICAL_PLASMA_SHELLS,
+          },
+          (_, shellIndex) =>
+            makeVerticalPlasmaShell(
+              4,
+              shellIndex,
+              shellIndex % 2 === 0
+                ? VIOLET
+                : shellIndex === 1
+                ? ELECTRIC
+                : CYAN,
+            ),
+        ),
+      [],
+    );
+
+  const verticalPlasmaParticles =
+    useMemo(
+      () =>
+        makeVerticalPlasmaParticles(),
+      [],
+    );
+
+  const verticalRing3ShellObjects =
+    useMemo(
+      () =>
+        verticalRing3Shells.map(
+          ({
+            geometry,
+            material,
+          }) =>
+            new THREE.Line(
+              geometry,
+              material,
+            ),
+        ),
+      [verticalRing3Shells],
+    );
+
+  const verticalRing4ShellObjects =
+    useMemo(
+      () =>
+        verticalRing4Shells.map(
+          ({
+            geometry,
+            material,
+          }) =>
+            new THREE.Line(
+              geometry,
+              material,
+            ),
+        ),
+      [verticalRing4Shells],
+    );
+
   const gapVolumes = useMemo(
     () => [
       makeGapVolume(
         CYAN,
-        0.48,
+        0.62,
         0.0,
       ),
       makeGapVolume(
         ELECTRIC,
-        0.28,
+        0.34,
         0.65,
       ),
       makeGapVolume(
         VIOLET,
-        0.075,
+        0.09,
         1.20,
       ),
       makeGapVolume(
@@ -1600,279 +1839,39 @@ export default function PlasmaInnerCapture({
 
 
   /*
-   * Ring-4 plasma body:
-   * the glow is generated in the space BETWEEN the two wave groups.
+   * RING 4 PLASMA BODY
+   *
+   * Same mechanism as the original InnerCapture:
+   * the plasma is a volume between the actual upper/lower
+   * Ring-4 paths, not a second free-floating wave.
    */
   const ring4GapVolumes = useMemo(
     () => [
       makeRing4GapVolume(
-        CYAN,
-        0.27,
+        ELECTRIC,
+        0.30,
         0.10,
       ),
       makeRing4GapVolume(
-        ELECTRIC,
-        0.16,
+        VIOLET,
+        0.24,
         0.64,
       ),
       makeRing4GapVolume(
-        VIOLET,
-        0.045,
+        CYAN,
+        0.075,
         1.18,
       ),
     ],
     [],
   );
 
-
-  /*
-   * OPEN PLASMA FIELD — RING 3
-   *
-   * This field deliberately extends BEYOND the two Ring-3
-   * boundary lines. The boundaries remain guides; the plasma
-   * itself is allowed to bloom outside them.
-   */
-  const ring3OpenPlasma =
-    useMemo(
-      () => [
-        makeOpenPlasmaVolume(
-          GAP_POINTS,
-          GAP_ROWS,
-          CYAN,
-          0.16,
-          0.18,
-        ),
-        makeOpenPlasmaVolume(
-          GAP_POINTS,
-          GAP_ROWS,
-          ELECTRIC,
-          0.09,
-          0.76,
-        ),
-        makeOpenPlasmaVolume(
-          GAP_POINTS,
-          GAP_ROWS,
-          VIOLET,
-          0.025,
-          1.38,
-        ),
-      ],
-      [],
-    );
-
-  const ring3OpenParticles =
-    useMemo(() => {
-      const count =
-        RING3_OPEN_GAP_PARTICLES;
-
-      const positions =
-        new Float32Array(
-          count * 3,
-        );
-
-      const phase =
-        new Float32Array(count);
-
-      const width =
-        new Float32Array(count);
-
-      for (
-        let i = 0;
-        i < count;
-        i++
-      ) {
-        phase[i] =
-          Math.random();
-
-        width[i] =
-          Math.random();
-      }
-
-      const geometry =
-        new THREE.BufferGeometry();
-
-      geometry.setAttribute(
-        "position",
-        new THREE.BufferAttribute(
-          positions,
-          3,
-        ),
-      );
-
-      const material =
-        new THREE.PointsMaterial({
-          color: CYAN,
-          size: 0.009,
-          transparent: true,
-          opacity: 0.16,
-          blending:
-            THREE.AdditiveBlending,
-          depthWrite: false,
-          depthTest: true,
-          sizeAttenuation: true,
-        });
-
-      return {
-        geometry,
-        material,
-        positions,
-        phase,
-        width,
-        count,
-      };
-    }, []);
-
-  /*
-   * OPEN PLASMA FIELD — RING 4
-   */
-  const ring4OpenPlasma =
-    useMemo(
-      () => [
-        makeOpenPlasmaVolume(
-          RING4_GAP_POINTS,
-          RING4_GAP_ROWS,
-          CYAN,
-          0.14,
-          0.42,
-        ),
-        makeOpenPlasmaVolume(
-          RING4_GAP_POINTS,
-          RING4_GAP_ROWS,
-          ELECTRIC,
-          0.085,
-          0.92,
-        ),
-        makeOpenPlasmaVolume(
-          RING4_GAP_POINTS,
-          RING4_GAP_ROWS,
-          VIOLET,
-          0.022,
-          1.54,
-        ),
-      ],
-      [],
-    );
-
-  const ring4OpenParticles =
-    useMemo(() => {
-      const count =
-        RING4_OPEN_GAP_PARTICLES;
-
-      const positions =
-        new Float32Array(
-          count * 3,
-        );
-
-      const phase =
-        new Float32Array(count);
-
-      const width =
-        new Float32Array(count);
-
-      for (
-        let i = 0;
-        i < count;
-        i++
-      ) {
-        phase[i] =
-          Math.random();
-
-        width[i] =
-          Math.random();
-      }
-
-      const geometry =
-        new THREE.BufferGeometry();
-
-      geometry.setAttribute(
-        "position",
-        new THREE.BufferAttribute(
-          positions,
-          3,
-        ),
-      );
-
-      const material =
-        new THREE.PointsMaterial({
-          color: ELECTRIC,
-          size: 0.0085,
-          transparent: true,
-          opacity: 0.14,
-          blending:
-            THREE.AdditiveBlending,
-          depthWrite: false,
-          depthTest: true,
-          sizeAttenuation: true,
-        });
-
-      return {
-        geometry,
-        material,
-        positions,
-        phase,
-        width,
-        count,
-      };
-    }, []);
-
   const ring4GapParticles =
-    useMemo(() => {
-      const count =
-        RING4_GAP_PARTICLES;
-
-      const positions =
-        new Float32Array(
-          count * 3,
-        );
-
-      const phase =
-        new Float32Array(count);
-
-      const width =
-        new Float32Array(count);
-
-      for (
-        let i = 0;
-        i < count;
-        i++
-      ) {
-        phase[i] = Math.random();
-        width[i] = Math.random();
-      }
-
-      const geometry =
-        new THREE.BufferGeometry();
-
-      geometry.setAttribute(
-        "position",
-        new THREE.BufferAttribute(
-          positions,
-          3,
-        ),
-      );
-
-      const material =
-        new THREE.PointsMaterial({
-          color: CYAN,
-          size: 0.0085,
-          transparent: true,
-          opacity: 0.22,
-          blending:
-            THREE.AdditiveBlending,
-          depthWrite: false,
-          depthTest: true,
-          sizeAttenuation: true,
-        });
-
-      return {
-        geometry,
-        material,
-        positions,
-        phase,
-        width,
-        count,
-      };
-    }, []);
+    useMemo(
+      () =>
+        makeRing4GapParticles(),
+      [],
+    );
 
   const particles =
     useMemo(
@@ -1903,6 +1902,366 @@ export default function PlasmaInnerCapture({
         targetAudio,
         AUDIO_SMOOTH,
       );
+
+
+    /*
+     * ----------------------------------------------------------
+     * VERTICAL ORBITAL PLASMA — RING 3 + RING 4
+     * ----------------------------------------------------------
+     *
+     * The shell curves orbit the existing ring radii and are
+     * vertically stacked. Their motion is phase-locked to the
+     * same time/audio signal as the horizontal wave.
+     */
+    const updateVerticalShell =
+      (
+        shellSet: ReturnType<
+          typeof makeVerticalPlasmaShell
+        >[],
+        ring: 3 | 4,
+      ) => {
+        shellSet.forEach(
+          ({
+            geometry,
+            material,
+            shellIndex,
+          }) => {
+            const position =
+              geometry.getAttribute(
+                "position",
+              ) as THREE.BufferAttribute;
+
+            const shellU =
+              shellIndex /
+              (
+                VERTICAL_PLASMA_SHELLS -
+                1
+              );
+
+            const shellCenter =
+              shellU - 0.5;
+
+            const radiusX =
+              ring === 3
+                ? RING_X *
+                  (
+                    0.96 +
+                    shellCenter *
+                      0.18
+                  )
+                : RING4_X *
+                  (
+                    0.97 +
+                    shellCenter *
+                      0.14
+                  );
+
+            const radiusY =
+              ring === 3
+                ? RING_TOP *
+                  (
+                    0.94 +
+                    shellCenter *
+                      0.20
+                  )
+                : RING4_TOP *
+                  (
+                    0.95 +
+                    shellCenter *
+                      0.16
+                  );
+
+            const depth =
+              ring === 3
+                ? 0.120 +
+                  Math.abs(
+                    shellCenter,
+                  ) *
+                    0.035
+                : 0.175 +
+                  Math.abs(
+                    shellCenter,
+                  ) *
+                    0.045;
+
+            for (
+              let i = 0;
+              i <
+                VERTICAL_PLASMA_POINTS;
+              i++
+            ) {
+              const u =
+                i /
+                (
+                  VERTICAL_PLASMA_POINTS -
+                  1
+                );
+
+              const theta =
+                u *
+                Math.PI *
+                2;
+
+              /*
+               * Vertical wave deformation:
+               * several harmonics make the shell feel like
+               * plasma wrapped around the ring, not a perfect
+               * circle.
+               */
+              const carrier =
+                Math.sin(
+                  theta * 3.0 -
+                    time *
+                      (
+                        0.95 +
+                        audio * 1.2
+                      ) +
+                    shellIndex *
+                      0.62,
+                );
+
+              const secondary =
+                Math.sin(
+                  theta * 7.0 +
+                    time * 1.35 +
+                    shellIndex *
+                      1.07,
+                );
+
+              const plasmaBulge =
+                (
+                  0.016 +
+                  audio *
+                    (
+                      VERTICAL_PLASMA_AUDIO *
+                      0.80
+                    )
+                ) *
+                (
+                  0.62 *
+                    carrier +
+                  0.38 *
+                    secondary
+                );
+
+              /*
+               * Slightly stronger vertical displacement at
+               * top/bottom, matching the tall reference envelope.
+               */
+              const verticalBias =
+                Math.sin(
+                  theta,
+                ) *
+                (
+                  0.018 +
+                  audio * 0.022
+                );
+
+              const x =
+                Math.cos(
+                  theta,
+                ) *
+                (
+                  radiusX +
+                  plasmaBulge
+                );
+
+              const y =
+                Math.sin(
+                  theta,
+                ) *
+                (
+                  radiusY +
+                  plasmaBulge *
+                    0.82
+                ) +
+                verticalBias;
+
+              const z =
+                Math.cos(
+                  theta *
+                    2.0 -
+                    time *
+                      0.42 +
+                    shellIndex,
+                ) *
+                  depth +
+                (
+                  ring === 4
+                    ? 0.020
+                    : 0.000
+                );
+
+              position.setXYZ(
+                i,
+                x,
+                y,
+                z,
+              );
+            }
+
+            position.needsUpdate =
+              true;
+
+            material.uniforms
+              .uTime.value =
+              time;
+
+            material.uniforms
+              .uAudio.value =
+              audio;
+
+            material.opacity =
+              0.88 +
+              audio * 0.22;
+          },
+        );
+      };
+
+    updateVerticalShell(
+      verticalRing3Shells,
+      3,
+    );
+
+    updateVerticalShell(
+      verticalRing4Shells,
+      4,
+    );
+
+    {
+      const {
+        geometry,
+        material,
+        positions,
+        phase,
+        ring,
+        shell,
+        seed,
+        count,
+      } = verticalPlasmaParticles;
+
+      for (
+        let i = 0;
+        i < count;
+        i++
+      ) {
+        const activeRing =
+          ring[i] < 3.5
+            ? 3
+            : 4;
+
+        const baseRadiusX =
+          activeRing === 3
+            ? RING_X
+            : RING4_X;
+
+        const baseRadiusY =
+          activeRing === 3
+            ? RING_TOP
+            : RING4_TOP;
+
+        const shellOffset =
+          (
+            shell[i] -
+            0.5
+          ) *
+          (
+            activeRing === 3
+              ? 0.22
+              : 0.28
+          );
+
+        const theta =
+          (
+            phase[i] +
+            time *
+              (
+                0.11 +
+                audio * 0.34
+              ) *
+              (
+                0.70 +
+                seed[i] * 0.60
+              )
+          ) %
+          (
+            Math.PI * 2
+          );
+
+        const ripple =
+          Math.sin(
+            theta * 5.0 -
+              time * 1.6 +
+              seed[i] * 12.0,
+          ) *
+          (
+            0.012 +
+            audio * 0.018
+          );
+
+        positions[i * 3] =
+          Math.cos(
+            theta,
+          ) *
+          (
+            baseRadiusX *
+              (
+                1.0 +
+                shellOffset
+              ) +
+            ripple
+          );
+
+        positions[
+          i * 3 + 1
+        ] =
+          Math.sin(
+            theta,
+          ) *
+          (
+            baseRadiusY *
+              (
+                1.0 +
+                shellOffset *
+                  0.72
+              ) +
+            ripple
+          );
+
+        positions[
+          i * 3 + 2
+        ] =
+          Math.cos(
+            theta * 2.0 +
+              seed[i] * 8.0,
+          ) *
+          (
+            activeRing === 3
+              ? 0.125
+              : 0.185
+          ) +
+          (
+            activeRing === 4
+              ? 0.018
+              : 0
+          );
+      }
+
+      geometry
+        .getAttribute(
+          "position",
+        )
+        .needsUpdate =
+        true;
+
+      material.opacity =
+        0.19 +
+        audio * 0.24;
+
+      material.size =
+        0.0085 +
+        audio * 0.0045;
+    }
 
     lines.forEach(
       ({
@@ -2031,6 +2390,290 @@ export default function PlasmaInnerCapture({
     );
 
 
+
+    /*
+     * RING 3 PLASMA GLOW PASSES
+     *
+     * Every pass samples the exact Ring-3 path. There is no
+     * independent side field, no free-floating volume, and no
+     * altered orbital calculation.
+     */
+    ring3GlowLines.forEach(
+      ({
+        config,
+        geometry,
+        material,
+      }) => {
+        const attribute =
+          geometry.getAttribute(
+            "position",
+          ) as THREE.BufferAttribute;
+
+        for (
+          let i = 0;
+          i < PATH_POINTS;
+          i++
+        ) {
+          const u =
+            i /
+            (PATH_POINTS - 1);
+
+          const x =
+            (u - 0.5) *
+            FIELD_WIDTH;
+
+          const p =
+            samplePath(
+              x,
+              config.branch,
+              config.phase,
+              config.secondary,
+              time,
+              audio,
+            );
+
+          attribute.setXYZ(
+            i,
+            p.x,
+            p.y +
+              Math.sin(
+                x * 2.2 -
+                  time * 1.55 +
+                  config.phase,
+              ) *
+                (
+                  0.002 +
+                  audio * 0.006
+                ),
+            p.z +
+              config.zOffset +
+              (
+                config.branch > 0
+                  ? -0.004
+                  : 0.004
+              ),
+          );
+        }
+
+        attribute.needsUpdate =
+          true;
+
+        material.opacity =
+          config.opacity *
+          (
+            0.96 +
+            audio * 0.24
+          );
+      },
+    );
+
+    ring3AtmosphereLines.forEach(
+      ({
+        config,
+        geometry,
+        material,
+      }) => {
+        const attribute =
+          geometry.getAttribute(
+            "position",
+          ) as THREE.BufferAttribute;
+
+        for (
+          let i = 0;
+          i < PATH_POINTS;
+          i++
+        ) {
+          const u =
+            i /
+            (PATH_POINTS - 1);
+
+          const x =
+            (u - 0.5) *
+            FIELD_WIDTH;
+
+          const p =
+            samplePath(
+              x,
+              config.branch,
+              config.phase,
+              config.secondary,
+              time,
+              audio,
+            );
+
+          attribute.setXYZ(
+            i,
+            p.x,
+            p.y +
+              Math.sin(
+                x * 1.35 -
+                  time * 1.10 +
+                  config.phase,
+              ) *
+                (
+                  0.006 +
+                  audio * 0.010
+                ),
+            p.z +
+              config.zOffset +
+              (
+                config.branch > 0
+                  ? -0.008
+                  : 0.008
+              ),
+          );
+        }
+
+        attribute.needsUpdate =
+          true;
+
+        material.opacity =
+          config.opacity *
+          (
+            0.84 +
+            audio * 0.22
+          );
+      },
+    );
+
+    ring3HaloWideLines.forEach(
+      ({
+        config,
+        geometry,
+        material,
+      }) => {
+        const attribute =
+          geometry.getAttribute(
+            "position",
+          ) as THREE.BufferAttribute;
+
+        for (
+          let i = 0;
+          i < PATH_POINTS;
+          i++
+        ) {
+          const u =
+            i /
+            (PATH_POINTS - 1);
+
+          const x =
+            (u - 0.5) *
+            FIELD_WIDTH;
+
+          const p =
+            samplePath(
+              x,
+              config.branch,
+              config.phase,
+              config.secondary,
+              time,
+              audio,
+            );
+
+          attribute.setXYZ(
+            i,
+            p.x,
+            p.y +
+              Math.sin(
+                x * 0.95 +
+                  time * 0.75 +
+                  config.phase,
+              ) *
+                (
+                  0.010 +
+                  audio * 0.014
+                ),
+            p.z +
+              config.zOffset +
+              (
+                config.branch > 0
+                  ? -0.012
+                  : 0.012
+              ),
+          );
+        }
+
+        attribute.needsUpdate =
+          true;
+
+        material.opacity =
+          config.opacity *
+          (
+            0.74 +
+            audio * 0.20
+          );
+      },
+    );
+
+    ring3HaloOuterLines.forEach(
+      ({
+        config,
+        geometry,
+        material,
+      }) => {
+        const attribute =
+          geometry.getAttribute(
+            "position",
+          ) as THREE.BufferAttribute;
+
+        for (
+          let i = 0;
+          i < PATH_POINTS;
+          i++
+        ) {
+          const u =
+            i /
+            (PATH_POINTS - 1);
+
+          const x =
+            (u - 0.5) *
+            FIELD_WIDTH;
+
+          const p =
+            samplePath(
+              x,
+              config.branch,
+              config.phase,
+              config.secondary,
+              time,
+              audio,
+            );
+
+          attribute.setXYZ(
+            i,
+            p.x,
+            p.y +
+              Math.sin(
+                x * 0.60 -
+                  time * 0.55 +
+                  config.phase,
+              ) *
+                (
+                  0.014 +
+                  audio * 0.018
+                ),
+            p.z +
+              config.zOffset +
+              (
+                config.branch > 0
+                  ? -0.018
+                  : 0.018
+              ),
+          );
+        }
+
+        attribute.needsUpdate =
+          true;
+
+        material.opacity =
+          config.opacity *
+          (
+            0.62 +
+            audio * 0.18
+          );
+      },
+    );
+
     /*
      * RING 4 SOFT HALO
      *
@@ -2110,566 +2753,6 @@ export default function PlasmaInnerCapture({
           );
       },
     );
-
-
-
-    /*
-     * RING 3 SIDE PLASMA BODY
-     *
-     * This is deliberately independent from samplePath().
-     * samplePath() owns orbital motion and is never used by this body.
-     */
-    ring3OpenPlasma.forEach(
-      (volume) => {
-        const position =
-          volume.geometry.getAttribute(
-            "position",
-          ) as THREE.BufferAttribute;
-
-        const uv =
-          volume.geometry.getAttribute(
-            "uv",
-          ) as THREE.BufferAttribute;
-
-        for (
-          let i = 0;
-          i < GAP_POINTS;
-          i++
-        ) {
-          const u =
-            i /
-            (GAP_POINTS - 1);
-
-          const x =
-            (u - 0.5) *
-            FIELD_WIDTH;
-
-          const wave =
-            sampleRing3SideWave(
-              x,
-              volume.phase,
-              time,
-              audio,
-            );
-
-          for (
-            let row = 0;
-            row < GAP_ROWS;
-            row++
-          ) {
-            const t =
-              row /
-              (GAP_ROWS - 1);
-
-            const spread =
-              (
-                t - 0.5
-              ) *
-              (
-                SIDE_GROUP_GAP +
-                SIDE_PLASMA_SPILL
-              ) *
-              2.0;
-
-            const plasmaMotion =
-              Math.sin(
-                x * 2.0 -
-                  time * 1.35 +
-                  volume.phase +
-                  t * 6.0,
-              ) *
-              (
-                0.010 +
-                audio * 0.032
-              ) *
-              wave.mask;
-
-            const index =
-              i * GAP_ROWS +
-              row;
-
-            position.setXYZ(
-              index,
-              x,
-              wave.center +
-                spread +
-                plasmaMotion,
-              wave.mask > 0.001
-                ? 0.014
-                : -12.0,
-            );
-
-            uv.setXY(
-              index,
-              u,
-              t,
-            );
-          }
-        }
-
-        position.needsUpdate = true;
-        uv.needsUpdate = true;
-
-        volume.material.uniforms
-          .uTime.value = time;
-
-        volume.material.uniforms
-          .uAudio.value =
-          audio * 0.95;
-
-        volume.material.uniforms
-          .uOpacity.value =
-          volume.phase > 1
-            ? 0.055
-            : 0.34;
-      },
-    );
-
-    /*
-     * RING 3 SIDE PLASMA PARTICLES
-     */
-    {
-      const {
-        geometry,
-        material,
-        positions,
-        phase,
-        width,
-        count,
-      } = ring3OpenParticles;
-
-      for (
-        let i = 0;
-        i < count;
-        i++
-      ) {
-        const direction =
-          i % 2 === 0
-            ? -1
-            : 1;
-
-        const flow =
-          (
-            phase[i] +
-            time *
-              (
-                0.032 +
-                audio * 0.11
-              )
-          ) % 1;
-
-        const x =
-          direction *
-          (
-            SIDE_PLASMA_START_R3 +
-            flow *
-              (
-                SIDE_PLASMA_END -
-                SIDE_PLASMA_START_R3
-              )
-          );
-
-        const wave =
-          sampleRing3SideWave(
-            x,
-            phase[i] * 2.0,
-            time,
-            audio,
-          );
-
-        const spread =
-          (
-            width[i] -
-            0.5
-          ) *
-          SIDE_GROUP_GAP *
-          2.8;
-
-        positions[i * 3] =
-          wave.x;
-
-        positions[
-          i * 3 + 1
-        ] =
-          wave.center +
-          spread +
-          Math.sin(
-            time * 1.20 +
-              phase[i] * 31,
-          ) *
-            (
-              0.008 +
-              audio * 0.022
-            );
-
-        positions[
-          i * 3 + 2
-        ] =
-          0.016 +
-          (
-            width[i] -
-            0.5
-          ) *
-            (
-              0.024 +
-              audio * 0.032
-            );
-      }
-
-      geometry
-        .getAttribute(
-          "position",
-        )
-        .needsUpdate = true;
-
-      material.opacity =
-        0.16 +
-        audio * 0.18;
-
-      material.size =
-        0.009 +
-        audio * 0.005;
-    }
-
-    /*
-     * RING 4 SIDE PLASMA BODY
-     *
-     * Phase-shifted horizontal field. This is what crosses Ring 3
-     * on the open left/right sides.
-     */
-    ring4OpenPlasma.forEach(
-      (volume) => {
-        const position =
-          volume.geometry.getAttribute(
-            "position",
-          ) as THREE.BufferAttribute;
-
-        const uv =
-          volume.geometry.getAttribute(
-            "uv",
-          ) as THREE.BufferAttribute;
-
-        for (
-          let i = 0;
-          i < RING4_GAP_POINTS;
-          i++
-        ) {
-          const u =
-            i /
-            (RING4_GAP_POINTS - 1);
-
-          const x =
-            (u - 0.5) *
-            FIELD_WIDTH;
-
-          const wave =
-            sampleRing4SideWave(
-              x,
-              volume.phase,
-              time,
-              audio,
-            );
-
-          for (
-            let row = 0;
-            row < RING4_GAP_ROWS;
-            row++
-          ) {
-            const t =
-              row /
-              (RING4_GAP_ROWS - 1);
-
-            const spread =
-              (
-                t - 0.5
-              ) *
-              (
-                SIDE_GROUP_GAP +
-                SIDE_PLASMA_SPILL
-              ) *
-              2.0;
-
-            const plasmaMotion =
-              Math.sin(
-                x * 2.2 +
-                  time * 1.30 +
-                  volume.phase +
-                  t * 7.0,
-              ) *
-              (
-                0.010 +
-                audio * 0.030
-              ) *
-              wave.mask;
-
-            const index =
-              i *
-                RING4_GAP_ROWS +
-              row;
-
-            position.setXYZ(
-              index,
-              x,
-              wave.center +
-                spread +
-                plasmaMotion,
-              wave.mask > 0.001
-                ? 0.020
-                : -12.0,
-            );
-
-            uv.setXY(
-              index,
-              u,
-              t,
-            );
-          }
-        }
-
-        position.needsUpdate = true;
-        uv.needsUpdate = true;
-
-        volume.material.uniforms
-          .uTime.value =
-          time;
-
-        volume.material.uniforms
-          .uAudio.value =
-          audio * 0.92;
-
-        volume.material.uniforms
-          .uOpacity.value =
-          volume.phase > 1
-            ? 0.048
-            : 0.30;
-      },
-    );
-
-    /*
-     * RING 4 GAP PLASMA
-     *
-     * The visible lines remain boundaries. This mesh and particle
-     * field are the actual luminous body between them.
-     */
-    ring4GapVolumes.forEach(
-      (volume) => {
-        const position =
-          volume.geometry.getAttribute(
-            "position",
-          ) as THREE.BufferAttribute;
-
-        const uv =
-          volume.geometry.getAttribute(
-            "uv",
-          ) as THREE.BufferAttribute;
-
-        for (
-          let i = 0;
-          i < RING4_GAP_POINTS;
-          i++
-        ) {
-          const u =
-            i /
-            (RING4_GAP_POINTS - 1);
-
-          const x =
-            (u - 0.5) *
-            FIELD_WIDTH;
-
-          const upper =
-            sampleRing4Path(
-              x,
-              1,
-              volume.phase,
-              false,
-              time,
-              audio,
-            );
-
-          const lower =
-            sampleRing4Path(
-              x,
-              -1,
-              volume.phase + 0.16,
-              false,
-              time,
-              audio,
-            );
-
-          for (
-            let row = 0;
-            row < RING4_GAP_ROWS;
-            row++
-          ) {
-            const t =
-              row /
-              (RING4_GAP_ROWS - 1);
-
-            const bodyWave =
-              Math.sin(
-                x * 2.0 -
-                  time * 1.45 +
-                  volume.phase +
-                  t * 5.0,
-              ) *
-              (
-                0.010 +
-                audio * 0.024
-              ) *
-              (
-                1 -
-                Math.abs(
-                  t - 0.5,
-                ) * 1.15
-              );
-
-            const index =
-              i *
-                RING4_GAP_ROWS +
-              row;
-
-            position.setXYZ(
-              index,
-              THREE.MathUtils.lerp(
-                upper.x,
-                lower.x,
-                t,
-              ),
-              THREE.MathUtils.lerp(
-                upper.y,
-                lower.y,
-                t,
-              ) + bodyWave,
-              THREE.MathUtils.lerp(
-                upper.z,
-                lower.z,
-                t,
-              ) + 0.012,
-            );
-
-            uv.setXY(
-              index,
-              u,
-              t,
-            );
-          }
-        }
-
-        position.needsUpdate = true;
-        uv.needsUpdate = true;
-
-        volume.material.uniforms
-          .uTime.value = time;
-
-        volume.material.uniforms
-          .uAudio.value = audio;
-      },
-    );
-
-    {
-      const {
-        geometry,
-        material,
-        positions,
-        phase,
-        width,
-        count,
-      } = ring4GapParticles;
-
-      for (
-        let i = 0;
-        i < count;
-        i++
-      ) {
-        const flow =
-          (
-            phase[i] +
-            time *
-              (
-                0.035 +
-                audio * 0.12
-              )
-          ) % 1;
-
-        const x =
-          (
-            flow - 0.5
-          ) *
-          FIELD_WIDTH;
-
-        const upper =
-          sampleRing4Path(
-            x,
-            1,
-            0.18,
-            false,
-            time,
-            audio,
-          );
-
-        const lower =
-          sampleRing4Path(
-            x,
-            -1,
-            0.72,
-            false,
-            time,
-            audio,
-          );
-
-        const t =
-          0.12 +
-          width[i] * 0.76;
-
-        positions[i * 3] =
-          THREE.MathUtils.lerp(
-            upper.x,
-            lower.x,
-            t,
-          );
-
-        positions[i * 3 + 1] =
-          THREE.MathUtils.lerp(
-            upper.y,
-            lower.y,
-            t,
-          ) +
-          Math.sin(
-            time * 1.35 +
-              phase[i] * 32,
-          ) *
-            (
-              0.007 +
-              audio * 0.015
-            );
-
-        positions[i * 3 + 2] =
-          THREE.MathUtils.lerp(
-            upper.z,
-            lower.z,
-            t,
-          ) +
-          (
-            width[i] - 0.5
-          ) *
-            (
-              0.020 +
-              audio * 0.024
-            );
-      }
-
-      geometry
-        .getAttribute("position")
-        .needsUpdate = true;
-
-      material.opacity =
-        0.14 +
-        audio * 0.16;
-
-      material.size =
-        0.008 +
-        audio * 0.004;
-    }
 
     /*
      * Wider Ring 4 plasma atmosphere.
@@ -3039,6 +3122,254 @@ export default function PlasmaInnerCapture({
       },
     );
 
+
+    /*
+     * RING 4 PLASMA BODY
+     *
+     * Exact Ring-4 path controls the volume. The field flows with
+     * the same wave and orbital transition as the foundation lines.
+     */
+    ring4GapVolumes.forEach(
+      (volume) => {
+        const position =
+          volume.geometry.getAttribute(
+            "position",
+          ) as THREE.BufferAttribute;
+
+        const uv =
+          volume.geometry.getAttribute(
+            "uv",
+          ) as THREE.BufferAttribute;
+
+        for (
+          let i = 0;
+          i < RING4_GAP_POINTS;
+          i++
+        ) {
+          const u =
+            i /
+            (RING4_GAP_POINTS - 1);
+
+          const x =
+            (u - 0.5) *
+            FIELD_WIDTH;
+
+          const upper =
+            sampleRing4Path(
+              x,
+              1,
+              volume.phase,
+              false,
+              time,
+              audio,
+            );
+
+          const lower =
+            sampleRing4Path(
+              x,
+              -1,
+              volume.phase + 0.16,
+              false,
+              time,
+              audio,
+            );
+
+          for (
+            let row = 0;
+            row < RING4_GAP_ROWS;
+            row++
+          ) {
+            const t =
+              row /
+              (RING4_GAP_ROWS - 1);
+
+            /*
+             * Small local plasma breathing term. It does not
+             * define the wave direction; the Ring-4 paths do.
+             */
+            const bodyWave =
+              Math.sin(
+                x * 2.0 -
+                  time * 1.45 +
+                  volume.phase +
+                  t * 5.0,
+              ) *
+              (
+                0.006 +
+                audio * 0.018
+              ) *
+              (
+                1 -
+                Math.abs(
+                  t - 0.5,
+                ) * 0.75
+              );
+
+            const index =
+              i *
+                RING4_GAP_ROWS +
+              row;
+
+            position.setXYZ(
+              index,
+              THREE.MathUtils.lerp(
+                upper.x,
+                lower.x,
+                t,
+              ),
+              THREE.MathUtils.lerp(
+                upper.y,
+                lower.y,
+                t,
+              ) + bodyWave,
+              THREE.MathUtils.lerp(
+                upper.z,
+                lower.z,
+                t,
+              ) + 0.034,
+            );
+
+            uv.setXY(
+              index,
+              u,
+              t,
+            );
+          }
+        }
+
+        position.needsUpdate =
+          true;
+
+        uv.needsUpdate =
+          true;
+
+        volume.material.uniforms
+          .uTime.value =
+          time;
+
+        volume.material.uniforms
+          .uAudio.value =
+          audio;
+      },
+    );
+
+    {
+      const {
+        geometry,
+        material,
+        positions,
+        phase,
+        width,
+        count,
+      } = ring4GapParticles;
+
+      for (
+        let i = 0;
+        i < count;
+        i++
+      ) {
+        const flow =
+          (
+            phase[i] +
+            time *
+              (
+                0.045 +
+                audio * 0.16
+              )
+          ) % 1;
+
+        const x =
+          (
+            flow - 0.5
+          ) *
+          FIELD_WIDTH;
+
+        const upper =
+          sampleRing4Path(
+            x,
+            1,
+            0.18,
+            false,
+            time,
+            audio,
+          );
+
+        const lower =
+          sampleRing4Path(
+            x,
+            -1,
+            0.72,
+            false,
+            time,
+            audio,
+          );
+
+        const band =
+          0.10 +
+          width[i] *
+            0.80;
+
+        positions[
+          i * 3
+        ] =
+          THREE.MathUtils.lerp(
+            upper.x,
+            lower.x,
+            band,
+          );
+
+        positions[
+          i * 3 + 1
+        ] =
+          THREE.MathUtils.lerp(
+            upper.y,
+            lower.y,
+            band,
+          ) +
+          Math.sin(
+            time * 1.3 +
+              phase[i] * 40,
+          ) *
+            (
+              0.006 +
+              audio * 0.018
+            );
+
+        positions[
+          i * 3 + 2
+        ] =
+          THREE.MathUtils.lerp(
+            upper.z,
+            lower.z,
+            band,
+          ) +
+          0.034 +
+          (
+            width[i] -
+            0.5
+          ) *
+            (
+              0.016 +
+              audio * 0.024
+            );
+      }
+
+      geometry
+        .getAttribute(
+          "position",
+        )
+        .needsUpdate =
+        true;
+
+      material.opacity =
+        0.18 +
+        audio * 0.22;
+
+      material.size =
+        0.0095 +
+        audio * 0.0055;
+    }
+
     const {
       geometry,
       material,
@@ -3138,12 +3469,12 @@ export default function PlasmaInnerCapture({
       .needsUpdate = true;
 
     material.opacity =
-      0.18 +
-      audio * 0.22;
+      0.22 +
+      audio * 0.24;
 
     material.size =
-      0.010 +
-      audio * 0.006;
+      0.011 +
+      audio * 0.0065;
   });
 
   useEffect(() => {
@@ -3218,8 +3549,6 @@ export default function PlasmaInnerCapture({
         },
       );
 
-      ring4PlasmaParticles.geometry.dispose();
-      ring4PlasmaParticles.material.dispose();
 
       ring4GapVolumes.forEach(
         ({
@@ -3234,7 +3563,7 @@ export default function PlasmaInnerCapture({
       ring4GapParticles.geometry.dispose();
       ring4GapParticles.material.dispose();
 
-      ring3OpenPlasma.forEach(
+      verticalRing3Shells.forEach(
         ({
           geometry,
           material,
@@ -3244,10 +3573,7 @@ export default function PlasmaInnerCapture({
         },
       );
 
-      ring3OpenParticles.geometry.dispose();
-      ring3OpenParticles.material.dispose();
-
-      ring4OpenPlasma.forEach(
+      verticalRing4Shells.forEach(
         ({
           geometry,
           material,
@@ -3257,33 +3583,127 @@ export default function PlasmaInnerCapture({
         },
       );
 
-      ring4OpenParticles.geometry.dispose();
-      ring4OpenParticles.material.dispose();
+      verticalPlasmaParticles.geometry.dispose();
+      verticalPlasmaParticles.material.dispose();
+
+      ring4PlasmaParticles.geometry.dispose();
+      ring4PlasmaParticles.material.dispose();
 
       particles.geometry.dispose();
       particles.material.dispose();
     };
   }, [
     lines,
+    ring3GlowLines,
+    ring3AtmosphereLines,
+    ring3HaloWideLines,
+    ring3HaloOuterLines,
     ring4Lines,
     ring4GlowLines,
     ring4AtmosphereLines,
     ring4HaloWideLines,
     ring4HaloOuterLines,
     ring4PlasmaParticles,
+    gapVolumes,
     ring4GapVolumes,
     ring4GapParticles,
-    ring3OpenPlasma,
-    ring3OpenParticles,
-    ring4OpenPlasma,
-    ring4OpenParticles,
-    gapVolumes,
     particles,
   ]);
 
   return (
     <group>
+      {verticalRing4ShellObjects.map(
+        (
+          line,
+          index,
+        ) => (
+          <primitive
+            key={`vertical-ring4-shell-${index}`}
+            object={line}
+          />
+        ),
+      )}
 
+      {verticalRing3ShellObjects.map(
+        (
+          line,
+          index,
+        ) => (
+          <primitive
+            key={`vertical-ring3-shell-${index}`}
+            object={line}
+          />
+        ),
+      )}
+
+      <points
+        geometry={
+          verticalPlasmaParticles.geometry
+        }
+        material={
+          verticalPlasmaParticles.material
+        }
+      />
+
+      {gapVolumes.map(
+        (volume, index) => (
+          <mesh
+            key={`ring3-gap-volume-${index}`}
+            geometry={
+              volume.geometry
+            }
+            material={
+              volume.material
+            }
+            frustumCulled={false}
+          />
+        ),
+      )}
+
+      <points
+        geometry={
+          particles.geometry
+        }
+        material={
+          particles.material
+        }
+      />
+
+      {ring3HaloOuterLines.map(
+        ({ line }, index) => (
+          <primitive
+            key={`ring3-halo-outer-${index}`}
+            object={line}
+          />
+        ),
+      )}
+
+      {ring3HaloWideLines.map(
+        ({ line }, index) => (
+          <primitive
+            key={`ring3-halo-wide-${index}`}
+            object={line}
+          />
+        ),
+      )}
+
+      {ring3AtmosphereLines.map(
+        ({ line }, index) => (
+          <primitive
+            key={`ring3-atmosphere-${index}`}
+            object={line}
+          />
+        ),
+      )}
+
+      {ring3GlowLines.map(
+        ({ line }, index) => (
+          <primitive
+            key={`ring3-glow-${index}`}
+            object={line}
+          />
+        ),
+      )}
 
       {lines.map(
         ({ line }, index) => (
@@ -3293,65 +3713,6 @@ export default function PlasmaInnerCapture({
           />
         ),
       )}
-
-      {ring3OpenPlasma.map(
-        (volume, index) => (
-          <mesh
-            key={`ring3-open-plasma-${index}`}
-            geometry={
-              volume.geometry
-            }
-            material={
-              volume.material
-            }
-            frustumCulled={false}
-          />
-        ),
-      )}
-
-      <points
-        geometry={
-          ring3OpenParticles.geometry
-        }
-        material={
-          ring3OpenParticles.material
-        }
-      />
-
-      {ring4OpenPlasma.map(
-        (volume, index) => (
-          <mesh
-            key={`ring4-open-plasma-${index}`}
-            geometry={
-              volume.geometry
-            }
-            material={
-              volume.material
-            }
-            frustumCulled={false}
-          />
-        ),
-      )}
-
-      <points
-        geometry={
-          ring4OpenParticles.geometry
-        }
-        material={
-          ring4OpenParticles.material
-        }
-      />
-
-
-
-      <points
-        geometry={
-          ring4GapParticles.geometry
-        }
-        material={
-          ring4GapParticles.material
-        }
-      />
 
       {ring4HaloOuterLines.map(
         ({ line }, index) => (
@@ -3388,6 +3749,41 @@ export default function PlasmaInnerCapture({
           />
         ),
       )}
+
+      <points
+        geometry={
+          ring4PlasmaParticles.geometry
+        }
+        material={
+          ring4PlasmaParticles.material
+        }
+      />
+
+      {ring4GapVolumes.map(
+        (volume, index) => (
+          <mesh
+            key={`ring4-gap-volume-${index}`}
+            geometry={
+              volume.geometry
+            }
+            material={
+              volume.material
+            }
+            frustumCulled={false}
+            renderOrder={3}
+          />
+        ),
+      )}
+
+      <points
+        geometry={
+          ring4GapParticles.geometry
+        }
+        material={
+          ring4GapParticles.material
+        }
+        renderOrder={3}
+      />
 
       {ring4Lines.map(
         ({ line }, index) => (
