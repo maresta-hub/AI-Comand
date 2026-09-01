@@ -1,13 +1,10 @@
 "use client";
-
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useMemo } from "react";
-
 interface PlasmaCoreProps {
   audioLevel?: number;
 }
-
 /* =========================================================
    V6.6
    ---------------------------------------------------------
@@ -17,23 +14,17 @@ interface PlasmaCoreProps {
    - creates clearer shell hierarchy
    - filament interaction is handled by PlasmaFilaments
 ========================================================= */
-
-const CORE_VERTEX_SHADER = /* glsl */ `
+const CORE_VERTEX_SHADER = `
   uniform float uTime;
   uniform float uAudio;
-
   varying vec2 vUv;
-
   void main() {
     vUv = uv;
-
     vec3 transformed = position;
-
     transformed.z +=
       sin(uTime * 1.65) * 0.006 +
       sin(uTime * 3.10) * 0.003 +
       uAudio * 0.014;
-
     gl_Position =
       projectionMatrix *
       modelViewMatrix *
@@ -43,13 +34,10 @@ const CORE_VERTEX_SHADER = /* glsl */ `
       );
   }
 `;
-
 const CORE_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uAudio;
-
   varying vec2 vUv;
-
   float angularDistance(
     float a,
     float b
@@ -61,7 +49,6 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
       )
     );
   }
-
   float arc(
     float radius,
     float targetRadius,
@@ -72,7 +59,6 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         radius -
         targetRadius
       );
-
     return
       1.0 -
       smoothstep(
@@ -81,7 +67,6 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         d
       );
   }
-
   float hotspot(
     float angle,
     float center,
@@ -92,7 +77,6 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         angle,
         center
       );
-
     return exp(
       -pow(
         d / width,
@@ -100,7 +84,6 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
       )
     );
   }
-
   float segmentMask(
     float angle,
     float speed,
@@ -112,14 +95,12 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         uTime * speed +
         phase
       );
-
     float secondary =
       sin(
         angle * 13.0 +
         uTime * speed * 0.41 +
         phase * 0.7
       );
-
     return
       0.18 +
       0.82 *
@@ -130,7 +111,6 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         secondary * 0.22
       );
   }
-
   float organicRadius(
     float radius,
     float angle,
@@ -151,28 +131,23 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
           time * 0.29
         ) * 0.005;
   }
-
   void main() {
     vec2 p =
       (vUv - 0.5) *
       2.0;
-
     float radius =
       length(p);
-
     float angle =
       atan(
         p.y,
         p.x
       );
-
     float rr =
       organicRadius(
         radius,
         angle,
         uTime
       );
-
     /*
      * Dark cavity is deliberately larger
      * so the white core is visually isolated.
@@ -184,91 +159,78 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         0.34,
         rr
       );
-
     float arcA =
       arc(
         rr,
         0.30,
         0.008
       );
-
     float arcB =
       arc(
         rr,
         0.43,
         0.010
       );
-
     float arcC =
       arc(
         rr,
         0.61,
         0.008
       );
-
     float maskA =
       segmentMask(
         angle,
         1.85,
         0.0
       );
-
     float maskB =
       segmentMask(
         angle,
         -1.15,
         1.8
       );
-
     float maskC =
       segmentMask(
         angle,
         0.72,
         3.5
       );
-
     float segmentedA =
       arcA *
       (
         0.16 +
         0.84 * maskA
       );
-
     float segmentedB =
       arcB *
       (
         0.14 +
         0.86 * maskB
       );
-
     float segmentedC =
       arcC *
       (
         0.12 +
         0.88 * maskC
       );
-
     float hotspotA =
       hotspot(
         angle,
         uTime * 1.85,
         0.050
       );
-
     float hotspotB =
       hotspot(
         angle,
         -uTime * 1.15 + 2.2,
         0.040
       );
-
     float hotspotC =
       hotspot(
         angle,
         uTime * 0.72 + 4.1,
         0.032
       );
-
     float streaks =
       segmentedA *
       hotspotA *
@@ -281,7 +243,6 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
       segmentedC *
       hotspotC *
       1.05;
-
     float softEnergy =
       exp(
         -pow(
@@ -306,7 +267,6 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
           2.0
         )
       ) * 0.065;
-
     /*
      * A small radial energy pulse around the rotor,
      * but not inside the cavity.
@@ -333,7 +293,6 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         0.06 +
         uAudio * 0.10
       );
-
     float shellEnergy =
       (
         segmentedA * 0.84 +
@@ -352,60 +311,51 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         1.0 +
         uAudio * 0.42
       );
-
     shellEnergy *=
       1.0 -
       cavity * 0.995;
-
     vec3 blue =
       vec3(
         0.0,
         0.10,
         0.52
       );
-
     vec3 cyan =
       vec3(
         0.0,
         0.52,
         0.92
       );
-
     vec3 electric =
       vec3(
         0.18,
         0.80,
         1.0
       );
-
     vec3 violet =
       vec3(
         0.28,
         0.05,
         0.80
       );
-
     vec3 white =
       vec3(
         0.82,
         0.98,
         1.0
       );
-
     float energy =
       clamp(
         shellEnergy,
         0.0,
         1.0
       );
-
     vec3 color =
       mix(
         blue,
         cyan,
         energy * 0.60
       );
-
     color +=
       electric *
       (
@@ -413,14 +363,12 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         segmentedB * 0.25 +
         streaks * 0.44
       );
-
     color +=
       violet *
       (
         segmentedC * 0.19 +
         hotspotC * 0.10
       );
-
     color +=
       white *
       (
@@ -428,11 +376,9 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         hotspotA * segmentedA * 0.18 +
         hotspotB * segmentedB * 0.15
       );
-
     color *=
       1.0 -
       cavity * 0.78;
-
     float alpha =
       (
         segmentedA * 0.22 +
@@ -446,7 +392,6 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         0.86 +
         uAudio * 0.24
       );
-
     alpha *=
       1.0 -
       smoothstep(
@@ -454,14 +399,12 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
         1.02,
         radius
       );
-
     if (
       alpha <
       0.003
     ) {
       discard;
     }
-
     gl_FragColor =
       vec4(
         color,
@@ -469,87 +412,38 @@ const CORE_FRAGMENT_SHADER = /* glsl */ `
       );
   }
 `;
-
-export default function PlasmaCore({
-  audioLevel = 0,
-}: PlasmaCoreProps) {
-  const material =
-    useMemo(() => {
-      return new THREE.ShaderMaterial({
-        vertexShader:
-          CORE_VERTEX_SHADER,
-
-        fragmentShader:
-          CORE_FRAGMENT_SHADER,
-
-        transparent:
-          true,
-
-        depthWrite:
-          false,
-
-        depthTest:
-          false,
-
-        blending:
-          THREE.AdditiveBlending,
-
-        side:
-          THREE.DoubleSide,
-
-        uniforms: {
-          uTime: {
-            value: 0,
-          },
-
-          uAudio: {
-            value: 0,
-          },
+export default function PlasmaCore({ audioLevel = 0 }: PlasmaCoreProps) {
+  const material = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      vertexShader: CORE_VERTEX_SHADER,
+      fragmentShader: CORE_FRAGMENT_SHADER,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTime: {
+          value: 0,
         },
-      });
-    }, []);
-
+        uAudio: {
+          value: 0,
+        },
+      },
+    });
+  }, []);
   useFrame((state) => {
-    material.uniforms
-      .uTime.value =
-      state.clock.getElapsedTime();
-
-    material.uniforms
-      .uAudio.value =
-      THREE.MathUtils.lerp(
-        material.uniforms
-          .uAudio.value,
-        THREE.MathUtils.clamp(
-          audioLevel,
-          0,
-          1,
-        ),
-        0.08,
-      );
+    material.uniforms.uTime.value = state.clock.getElapsedTime();
+    material.uniforms.uAudio.value = THREE.MathUtils.lerp(
+      material.uniforms.uAudio.value,
+      THREE.MathUtils.clamp(audioLevel, 0, 1),
+      0.08,
+    );
   });
-
   return (
-    <mesh
-      position={[
-        0,
-        0,
-        0.020,
-      ]}
-      renderOrder={20}
-    >
-      <planeGeometry
-        args={[
-          2.18,
-          2.18,
-          1,
-          1,
-        ]}
-      />
-
-      <primitive
-        object={material}
-        attach="material"
-      />
+    <mesh position={[0, 0, 0.02]} renderOrder={20}>
+      <planeGeometry args={[2.18, 2.18, 1, 1]} />
+      <primitive object={material} attach="material" />
     </mesh>
   );
 }

@@ -1,17 +1,12 @@
 export const LINE_VERTEX = /* glsl */ `
-
   uniform float uTime;
   uniform float uAudio;
-
   attribute float aProgress;
-
   varying float vProgress;
   varying float vFlicker;
-
   void main() {
     vProgress =
       aProgress;
-
     vFlicker =
       0.5 +
       0.5 *
@@ -19,7 +14,6 @@ export const LINE_VERTEX = /* glsl */ `
         aProgress * 50.0 -
         uTime * 2.4
       );
-
     gl_Position =
       projectionMatrix *
       modelViewMatrix *
@@ -28,21 +22,16 @@ export const LINE_VERTEX = /* glsl */ `
         1.0
       );
   }
-
 `;
-
 export const LINE_FRAGMENT = /* glsl */ `
-
   uniform vec3 uColor;
   uniform vec3 uWhite;
   uniform float uTime;
   uniform float uAudio;
   uniform float uOpacity;
   uniform float uGlow;
-
   varying float vProgress;
   varying float vFlicker;
-
   void main() {
     /*
      * Base shimmer: keeps the whole plasma alive.
@@ -57,7 +46,6 @@ export const LINE_FRAGMENT = /* glsl */ `
         ),
         9.0
       );
-
     float secondary =
       pow(
         0.5 +
@@ -68,7 +56,6 @@ export const LINE_FRAGMENT = /* glsl */ `
         ),
         3.5
       );
-
     /*
      * Three narrow traveling hotspots.
      * Each hotspot is localized to a short section of the plasma line.
@@ -78,37 +65,31 @@ export const LINE_FRAGMENT = /* glsl */ `
         uTime * 0.085 +
         0.18
       );
-
     float p2 =
       fract(
         uTime * 0.072 +
         0.54
       );
-
     float p3 =
       fract(
         uTime * 0.101 +
         0.82
       );
-
     float d1 =
       min(
         abs(vProgress - p1),
         1.0 - abs(vProgress - p1)
       );
-
     float d2 =
       min(
         abs(vProgress - p2),
         1.0 - abs(vProgress - p2)
       );
-
     float d3 =
       min(
         abs(vProgress - p3),
         1.0 - abs(vProgress - p3)
       );
-
     float hotspot =
       exp(
         -d1 * d1 / 0.0015
@@ -121,13 +102,11 @@ export const LINE_FRAGMENT = /* glsl */ `
       exp(
         -d3 * d3 / 0.0018
       ) * 0.92;
-
     float flowHead =
       fract(
         uTime * 0.055 +
         0.12
       );
-
     float flowDistance =
       min(
         abs(
@@ -140,14 +119,12 @@ export const LINE_FRAGMENT = /* glsl */ `
           flowHead
         )
       );
-
     float flowBand =
       exp(
         -flowDistance *
         flowDistance /
         0.022
       );
-
     /*
      * Group glow boosts the hotspot, not the whole line.
      * This keeps the structure visible without turning every thread
@@ -163,7 +140,6 @@ export const LINE_FRAGMENT = /* glsl */ `
         ),
         2.2
       );
-
     float intensity =
       0.60 +
       secondary * 0.16 +
@@ -185,7 +161,6 @@ export const LINE_FRAGMENT = /* glsl */ `
         0.30 +
         uGlow * 0.16
       );
-
     /*
      * The plasma should glow continuously, not pop to white.
      * Hotspots now modulate brightness only and keep the base color.
@@ -201,7 +176,6 @@ export const LINE_FRAGMENT = /* glsl */ `
           0.24
         )
       );
-
     gl_FragColor =
       vec4(
         color,
@@ -213,44 +187,33 @@ export const LINE_FRAGMENT = /* glsl */ `
         )
       );
   }
-
 `;
-
 export const LIGHTNING_VERTEX = /* glsl */ `
-
   uniform float uTime;
   uniform float uAudio;
-
   attribute float aProgress;
   attribute float aSeed;
-
   varying float vProgress;
   varying float vSeed;
-
   void main() {
     vProgress =
       aProgress;
-
     vSeed =
       aSeed;
-
     vec3 p =
       position;
-
     float pulse =
       sin(
         aProgress * 34.0 -
         uTime * 7.2 +
         aSeed * 9.0
       );
-
     p.z +=
       pulse *
       (
         0.012 +
         uAudio * 0.025
       );
-
     gl_Position =
       projectionMatrix *
       modelViewMatrix *
@@ -259,21 +222,16 @@ export const LIGHTNING_VERTEX = /* glsl */ `
         1.0
       );
   }
-
 `;
-
 export const LIGHTNING_FRAGMENT = /* glsl */ `
-
   uniform vec3 uColor;
   uniform vec3 uHot;
   uniform float uTime;
   uniform float uAudio;
   uniform float uSpeaking;
   uniform float uIntensity;
-
   varying float vProgress;
   varying float vSeed;
-
   void main() {
     float flash =
       pow(
@@ -286,7 +244,6 @@ export const LIGHTNING_FRAGMENT = /* glsl */ `
         ),
         7.0
       );
-
     float traveling =
       exp(
         -(
@@ -303,12 +260,10 @@ export const LIGHTNING_FRAGMENT = /* glsl */ `
         ) /
         0.040
       );
-
     float resonance =
       1.0 +
       uAudio * 0.75 +
       uSpeaking * 0.45;
-
     float energy =
       (
         0.42 +
@@ -317,7 +272,6 @@ export const LIGHTNING_FRAGMENT = /* glsl */ `
       ) *
       resonance *
       uIntensity;
-
     vec3 color =
       mix(
         uColor,
@@ -330,54 +284,42 @@ export const LIGHTNING_FRAGMENT = /* glsl */ `
           0.78
         )
       );
-
     gl_FragColor =
       vec4(
         color,
         energy
       );
   }
-
 `;
-
 export const LIGHTNING_PARTICLE_VERTEX = /* glsl */ `
-
   uniform float uTime;
   uniform float uAudio;
-
   attribute float aSeed;
   attribute float aPhase;
-
   varying float vSeed;
-
   void main() {
     vSeed =
       aSeed;
-
     vec3 p =
       position;
-
     float drift =
       sin(
         uTime * 2.0 +
         aPhase * 8.0 +
         aSeed * 11.0
       );
-
     p.z +=
       drift *
       (
         0.025 +
         uAudio * 0.025
       );
-
     vec4 mvPosition =
       modelViewMatrix *
       vec4(
         p,
         1.0
       );
-
     float size =
       (
         2.0 +
@@ -395,7 +337,6 @@ export const LIGHTNING_PARTICLE_VERTEX = /* glsl */ `
         1.0 +
         uAudio * 0.7
       );
-
     gl_PointSize =
       size *
       (
@@ -405,53 +346,42 @@ export const LIGHTNING_PARTICLE_VERTEX = /* glsl */ `
           -mvPosition.z
         )
       );
-
     gl_Position =
       projectionMatrix *
       mvPosition;
   }
-
 `;
-
 export const LIGHTNING_PARTICLE_FRAGMENT = /* glsl */ `
-
   uniform vec3 uColor;
   uniform float uTime;
   uniform float uAudio;
   uniform float uSpeaking;
-
   varying float vSeed;
-
   void main() {
     vec2 uv =
       gl_PointCoord -
       0.5;
-
     float d =
       length(
         uv
       );
-
     if (
       d > 0.5
     ) {
       discard;
     }
-
     float core =
       smoothstep(
         0.18,
         0.0,
         d
       );
-
     float halo =
       smoothstep(
         0.5,
         0.0,
         d
       );
-
     float pulse =
       0.65 +
       0.35 *
@@ -459,7 +389,6 @@ export const LIGHTNING_PARTICLE_FRAGMENT = /* glsl */ `
         uTime * 7.0 +
         vSeed * 21.0
       );
-
     float alpha =
       (
         core * 1.25 +
@@ -471,12 +400,10 @@ export const LIGHTNING_PARTICLE_FRAGMENT = /* glsl */ `
         uSpeaking * 0.35
       ) *
       pulse;
-
     gl_FragColor =
       vec4(
         uColor,
         alpha
       );
   }
-
 `;

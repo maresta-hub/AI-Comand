@@ -1,16 +1,12 @@
-
-
 /* =========================================================
     FRAGMENT SHADER
 ========================================================= */
-
 const plasmaFragmentShader = /* glsl */ `
   uniform float uTime;
   uniform float uAudio;
   uniform float uSeed;
   uniform float uInnerCapture;
   uniform float uDepthRole;
-
   varying vec2 vUv;
   varying float vCenter;
   varying float vEnergy;
@@ -18,7 +14,6 @@ const plasmaFragmentShader = /* glsl */ `
   varying float vInnerCapture;
   varying float vDepthRole;
   varying vec3 vLocalPosition;
-
   float hash(vec2 p) {
     return fract(
       sin(
@@ -33,14 +28,11 @@ const plasmaFragmentShader = /* glsl */ `
       43758.5453123
     );
   }
-
   float noise(vec2 p) {
     vec2 i =
       floor(p);
-
     vec2 f =
       fract(p);
-
     f =
       f *
       f *
@@ -49,10 +41,8 @@ const plasmaFragmentShader = /* glsl */ `
         2.0 *
         f
       );
-
     float a =
       hash(i);
-
     float b =
       hash(
         i +
@@ -61,7 +51,6 @@ const plasmaFragmentShader = /* glsl */ `
           0.0
         )
       );
-
     float c =
       hash(
         i +
@@ -70,7 +59,6 @@ const plasmaFragmentShader = /* glsl */ `
           1.0
         )
       );
-
     float d =
       hash(
         i +
@@ -79,7 +67,6 @@ const plasmaFragmentShader = /* glsl */ `
           1.0
         )
       );
-
     return mix(
       mix(
         a,
@@ -94,11 +81,9 @@ const plasmaFragmentShader = /* glsl */ `
       f.y
     );
   }
-
   float fbm(vec2 p) {
     float value = 0.0;
     float amplitude = 0.5;
-
     for (
       int i = 0;
       i < 4;
@@ -107,15 +92,11 @@ const plasmaFragmentShader = /* glsl */ `
       value +=
         noise(p) *
         amplitude;
-
       p *= 2.0;
-
       amplitude *= 0.5;
     }
-
     return value;
   }
-
   void main() {
     /*
      * Ribbon shape.
@@ -126,7 +107,6 @@ const plasmaFragmentShader = /* glsl */ `
         0.5
       ) *
       2.0;
-
     float ribbonMask =
       1.0 -
       smoothstep(
@@ -134,7 +114,6 @@ const plasmaFragmentShader = /* glsl */ `
         1.0,
         ribbonY
       );
-
     /*
      * Inner ribbons have
      * a tighter profile.
@@ -146,7 +125,6 @@ const plasmaFragmentShader = /* glsl */ `
         0.75,
         ribbonY
       );
-
     /*
      * Organic texture.
      */
@@ -159,7 +137,6 @@ const plasmaFragmentShader = /* glsl */ `
           vUv.y * 3.0
         )
       );
-
     float fineNoise =
       fbm(
         vec2(
@@ -168,7 +145,6 @@ const plasmaFragmentShader = /* glsl */ `
           vUv.y * 9.0
         )
       );
-
     /*
      * Base V4 density.
      */
@@ -179,7 +155,6 @@ const plasmaFragmentShader = /* glsl */ `
         largeNoise * 0.30 +
         fineNoise * 0.14
       );
-
     /*
      * Core concentration.
      */
@@ -190,7 +165,6 @@ const plasmaFragmentShader = /* glsl */ `
         0.72 +
         uAudio * 0.24
       );
-
     /*
      * Inner capture density boost.
      */
@@ -202,13 +176,11 @@ const plasmaFragmentShader = /* glsl */ `
         0.09 +
         uAudio * 0.035
       );
-
     /*
      * =======================================================
      * MAIN FILAMENT
      * =======================================================
      */
-
     float filamentA =
       1.0 -
       smoothstep(
@@ -232,7 +204,6 @@ const plasmaFragmentShader = /* glsl */ `
           )
         )
       );
-
     /*
      * Inner filament.
      *
@@ -258,7 +229,6 @@ const plasmaFragmentShader = /* glsl */ `
           )
         )
       );
-
     float filamentB =
       1.0 -
       smoothstep(
@@ -278,69 +248,57 @@ const plasmaFragmentShader = /* glsl */ `
           )
         )
       );
-
     filamentA *=
       ribbonMask *
       vCenter;
-
     filamentB *=
       ribbonMask *
       vCenter;
-
     innerFilament *=
       innerMask *
       vCenter *
       uInnerCapture;
-
     density +=
       filamentA *
       (
         0.20 +
         uAudio * 0.07
       );
-
     density +=
       filamentB *
       0.075;
-
     density +=
       innerFilament *
       (
         0.25 +
         uAudio * 0.09
       );
-
     /*
      * =======================================================
      * PARTICLE-LIKE TEXTURE
      * =======================================================
      */
-
     vec2 particleUv =
       vec2(
         vUv.x * 52.0,
         vUv.y * 22.0 -
         uTime * 0.35
       );
-
     vec2 particleCell =
       fract(
         particleUv
       ) -
       0.5;
-
     float particleDistance =
       length(
         particleCell
       );
-
     float particleRandom =
       hash(
         floor(
           particleUv
         )
       );
-
     float particleDot =
       1.0 -
       smoothstep(
@@ -348,18 +306,15 @@ const plasmaFragmentShader = /* glsl */ `
         0.16,
         particleDistance
       );
-
     particleDot *=
       smoothstep(
         0.60,
         0.86,
         particleRandom
       );
-
     particleDot *=
       ribbonMask *
       vCenter;
-
     /*
      * Inner layer gets denser
      * point texture.
@@ -377,11 +332,9 @@ const plasmaFragmentShader = /* glsl */ `
       innerMask *
       vCenter *
       0.35;
-
     density +=
       particleDot *
       0.085;
-
     /*
      * Depth lighting.
      */
@@ -397,7 +350,6 @@ const plasmaFragmentShader = /* glsl */ `
         0.18,
         vDepth
       );
-
     density *=
       1.0 +
       (
@@ -405,7 +357,6 @@ const plasmaFragmentShader = /* glsl */ `
         0.5
       ) *
       0.14;
-
     density *=
       1.0 +
       clamp(
@@ -413,7 +364,6 @@ const plasmaFragmentShader = /* glsl */ `
         -0.10,
         0.10
       );
-
     /*
      * =======================================================
      * CORE OCCLUSION
@@ -428,23 +378,19 @@ const plasmaFragmentShader = /* glsl */ `
      */
     const float CORE_VISUAL_RADIUS = 0.30;
     const float CORE_OCCLUSION_FEATHER = 0.055;
-
     float radialXY =
       length(
         vLocalPosition.xy
       );
-
     float sphereR2 =
       CORE_VISUAL_RADIUS *
       CORE_VISUAL_RADIUS;
-
     float insideSphereProjection =
       step(
         radialXY,
         CORE_VISUAL_RADIUS +
         CORE_OCCLUSION_FEATHER
       );
-
     float surfaceZ =
       sqrt(
         max(
@@ -456,7 +402,6 @@ const plasmaFragmentShader = /* glsl */ `
           0.0
         )
       );
-
     float frontVisibility =
       smoothstep(
         surfaceZ -
@@ -465,7 +410,6 @@ const plasmaFragmentShader = /* glsl */ `
         CORE_OCCLUSION_FEATHER,
         vLocalPosition.z
       );
-
     float edgeOutside =
       smoothstep(
         CORE_VISUAL_RADIUS -
@@ -474,21 +418,18 @@ const plasmaFragmentShader = /* glsl */ `
         CORE_OCCLUSION_FEATHER,
         radialXY
       );
-
     float coreVisibility =
       mix(
         frontVisibility,
         1.0,
         edgeOutside
       );
-
     coreVisibility =
       mix(
         1.0,
         coreVisibility,
         insideSphereProjection
       );
-
     /* Keep a tiny rear glow instead of a hard cut. */
     float rearGlow =
       0.035 *
@@ -497,14 +438,11 @@ const plasmaFragmentShader = /* glsl */ `
         1.0 -
         frontVisibility
       );
-
     density *=
       coreVisibility;
-
     density +=
       rearGlow *
       vCenter;
-
     /*
      * Depth-dependent density.
      * Back layers are softer; front layers carry more
@@ -517,19 +455,16 @@ const plasmaFragmentShader = /* glsl */ `
         1.0,
         uDepthRole
       );
-
     float backAmount =
       smoothstep(
         0.0,
         1.0,
         -uDepthRole
       );
-
     density *=
       1.0 +
       frontAmount * 0.18 -
       backAmount * 0.22;
-
     /*
      * Colors.
      */
@@ -539,56 +474,48 @@ const plasmaFragmentShader = /* glsl */ `
         0.012,
         0.055
       );
-
     vec3 blue =
       vec3(
         0.0,
         0.16,
         0.58
       );
-
     vec3 cyan =
       vec3(
         0.0,
         0.66,
         1.0
       );
-
     vec3 violet =
       vec3(
         0.28,
         0.10,
         0.66
       );
-
     vec3 white =
       vec3(
         0.72,
         0.96,
         1.0
       );
-
     float energy =
       clamp(
         density,
         0.0,
         1.0
       );
-
     vec3 color =
       mix(
         deepBlue,
         blue,
         energy * 0.75
       );
-
     color =
       mix(
         color,
         cyan,
         energy * 0.70
       );
-
     /*
      * Inner capture gets more
      * blue-white energy, not just opacity.
@@ -601,7 +528,6 @@ const plasmaFragmentShader = /* glsl */ `
         vCenter *
         0.24
       );
-
     color =
       mix(
         color,
@@ -613,7 +539,6 @@ const plasmaFragmentShader = /* glsl */ `
           0.16
         )
       );
-
     /*
      * Front layers get a subtle icy highlight.
      * Back layers remain cooler and dimmer.
@@ -623,12 +548,10 @@ const plasmaFragmentShader = /* glsl */ `
       frontAmount *
       vCenter *
       0.10;
-
     color *=
       1.0 -
       backAmount *
       0.08;
-
     /*
      * Standard filament.
      */
@@ -636,12 +559,10 @@ const plasmaFragmentShader = /* glsl */ `
       white *
       filamentA *
       0.42;
-
     color +=
       cyan *
       filamentB *
       0.14;
-
     /*
      * Inner capture filament.
      */
@@ -649,7 +570,6 @@ const plasmaFragmentShader = /* glsl */ `
       white *
       innerFilament *
       0.38;
-
     /*
      * Particle highlights.
      */
@@ -657,7 +577,6 @@ const plasmaFragmentShader = /* glsl */ `
       white *
       particleDot *
       0.18;
-
     /*
      * Alpha.
      */
@@ -668,21 +587,18 @@ const plasmaFragmentShader = /* glsl */ `
         uInnerCapture *
         0.055
       );
-
     alpha =
       clamp(
         alpha,
         0.0,
         0.52
       );
-
     if (
       alpha <
       0.005
     ) {
       discard;
     }
-
     gl_FragColor =
       vec4(
         color,

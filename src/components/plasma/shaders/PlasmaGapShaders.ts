@@ -13,7 +13,6 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
 }
 `;
-
 export const GAP_FRAGMENT = /* glsl */ `
 uniform vec3 uColor;
 uniform vec3 uHot;
@@ -22,10 +21,8 @@ uniform float uAudio;
 uniform float uSpeaking;
 uniform float uAudioAttack;
 uniform float uIntensity;
-
 varying float vProgress;
 varying float vAcross;
-
 float band(
   float x,
   float center,
@@ -36,7 +33,6 @@ float band(
       x -
       center
     );
-
   return
     exp(
       -(
@@ -48,7 +44,6 @@ float band(
       )
     );
 }
-
 void main() {
   /*
    * Keep all energy inside the corridor.
@@ -68,19 +63,16 @@ void main() {
         vAcross
       )
     );
-
   corridor =
     pow(
       corridor,
       1.35
     );
-
   float center =
     1.0 -
     abs(
       vAcross - 0.5
     ) * 2.0;
-
   center =
     pow(
       clamp(
@@ -90,7 +82,6 @@ void main() {
       ),
       2.8
     );
-
   float mainFlow =
     0.5 +
     0.5 *
@@ -101,7 +92,6 @@ void main() {
         uAudio * 1.2
       )
     );
-
   float filamentCenter =
     0.5 +
     0.16 *
@@ -109,14 +99,12 @@ void main() {
       vProgress * 10.5 -
       uTime * 1.15
     );
-
   float filament =
     band(
       vAcross,
       filamentCenter,
       0.018
     );
-
   float secondCenter =
     0.5 +
     0.11 *
@@ -125,14 +113,12 @@ void main() {
       uTime * 1.55 +
       1.7
     );
-
   float secondFilament =
     band(
       vAcross,
       secondCenter,
       0.026
     );
-
   float traveling =
     exp(
       -pow(
@@ -148,7 +134,6 @@ void main() {
       ) /
       0.026
     );
-
   /*
    * Micro-lightning is segmented and sparse.
    * It lives only in the center corridor.
@@ -167,7 +152,6 @@ void main() {
         2.0
       )
     );
-
   float boltB =
     step(
       0.84,
@@ -182,14 +166,12 @@ void main() {
         vAcross * 9.0
       )
     );
-
   float transientBurst =
     clamp(
       uAudioAttack * 5.0,
       0.0,
       1.0
     );
-
   float microLightning =
     boltA *
     boltB *
@@ -201,12 +183,10 @@ void main() {
       0.62 +
       transientBurst * 1.35
     );
-
   float resonance =
     1.0 +
     uAudio * 0.72 +
     uSpeaking * 0.42;
-
   float energy =
     (
       corridor *
@@ -231,7 +211,6 @@ void main() {
     ) *
     resonance *
     uIntensity;
-
   vec3 color =
     mix(
       uColor,
@@ -245,7 +224,6 @@ void main() {
         0.62
       )
     );
-
   /*
    * Very low alpha: particles carry most of the visible volume.
    */
@@ -265,43 +243,35 @@ void main(){
   gl_Position=projectionMatrix*mv;
 }
 `;
-
 export const GAP_PARTICLE_FRAGMENT = /* glsl */ `
 uniform vec3 uColor;
 uniform float uTime;
 uniform float uAudio;
 uniform float uSpeaking;
-
 varying float vSeed;
-
 void main() {
   vec2 uv =
     gl_PointCoord -
     0.5;
-
   float d =
     length(
       uv
     );
-
   if (
     d > 0.5
   ) discard;
-
   float halo =
     smoothstep(
       0.5,
       0.0,
       d
     );
-
   float core =
     smoothstep(
       0.16,
       0.0,
       d
     );
-
   float pulse =
     0.74 +
     0.26 *
@@ -309,7 +279,6 @@ void main() {
       uTime * 5.0 +
       vSeed * 19.0
     );
-
   float alpha =
     (
       halo * 0.28 +
@@ -321,7 +290,6 @@ void main() {
       uSpeaking * 0.24
     ) *
     pulse;
-
   gl_FragColor =
     vec4(
       uColor,

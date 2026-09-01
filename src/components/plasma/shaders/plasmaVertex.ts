@@ -1,12 +1,8 @@
-
-
 /* =========================================================
    VERTEX SHADER
 ========================================================= */
-
 const plasmaVertexShader = /* glsl */ `
   const float CORE_RADIUS = 0.48;
-
   uniform float uTime;
   uniform float uAudio;
   uniform float uSeed;
@@ -18,7 +14,6 @@ const plasmaVertexShader = /* glsl */ `
   uniform float uDepthRole;
   uniform float uCrossStrength;
   uniform float uCrossPhase;
-
   varying vec2 vUv;
   varying float vCenter;
   varying float vEnergy;
@@ -26,21 +21,17 @@ const plasmaVertexShader = /* glsl */ `
   varying float vInnerCapture;
   varying float vDepthRole;
   varying vec3 vLocalPosition;
-
   float hash(float n) {
     return fract(
       sin(n) *
       43758.5453123
     );
   }
-
   float noise(vec2 p) {
     vec2 i =
       floor(p);
-
     vec2 f =
       fract(p);
-
     f =
       f *
       f *
@@ -49,7 +40,6 @@ const plasmaVertexShader = /* glsl */ `
         2.0 *
         f
       );
-
     float a =
       hash(
         dot(
@@ -60,7 +50,6 @@ const plasmaVertexShader = /* glsl */ `
           )
         )
       );
-
     float b =
       hash(
         dot(
@@ -75,7 +64,6 @@ const plasmaVertexShader = /* glsl */ `
           )
         )
       );
-
     float c =
       hash(
         dot(
@@ -90,7 +78,6 @@ const plasmaVertexShader = /* glsl */ `
           )
         )
       );
-
     float d =
       hash(
         dot(
@@ -105,7 +92,6 @@ const plasmaVertexShader = /* glsl */ `
           )
         )
       );
-
     return mix(
       mix(
         a,
@@ -120,11 +106,9 @@ const plasmaVertexShader = /* glsl */ `
       f.y
     );
   }
-
   float fbm(vec2 p) {
     float value = 0.0;
     float amplitude = 0.5;
-
     for (
       int i = 0;
       i < 4;
@@ -133,27 +117,20 @@ const plasmaVertexShader = /* glsl */ `
       value +=
         noise(p) *
         amplitude;
-
       p *= 2.0;
-
       amplitude *= 0.5;
     }
-
     return value;
   }
-
   void main() {
     vUv =
       uv;
-
     vInnerCapture =
       uInnerCapture;
     vDepthRole =
       uDepthRole;
-
     float x =
       position.x;
-
     /*
      * Core influence.
      */
@@ -164,7 +141,6 @@ const plasmaVertexShader = /* glsl */ `
           2.0
         )
       );
-
     /*
      * Inner capture zone.
      */
@@ -175,7 +151,6 @@ const plasmaVertexShader = /* glsl */ `
           2.0
         )
       );
-
     /*
      * Broad outer influence.
      */
@@ -186,10 +161,8 @@ const plasmaVertexShader = /* glsl */ `
           2.0
         )
       );
-
     vCenter =
       center;
-
     /*
      * Organic variation.
      */
@@ -201,7 +174,6 @@ const plasmaVertexShader = /* glsl */ `
           uTime * 0.22
         )
       );
-
     /*
      * =======================================================
      * THICKNESS
@@ -216,32 +188,27 @@ const plasmaVertexShader = /* glsl */ `
         0.095 +
         uAudio * 0.035
       );
-
     float thickness =
       mix(
         baseThickness,
         baseThickness * 0.72,
         uInnerCapture
       );
-
     float ribbon =
       (
         vUv.y -
         0.5
       ) *
       2.0;
-
     /*
      * =======================================================
      * CAPTURE ARC
      * =======================================================
      */
-
     float captureStrength =
       1.0 +
       uInnerCapture *
       0.35;
-
     float orbitalArc =
       uBranch *
       uRadius *
@@ -251,7 +218,6 @@ const plasmaVertexShader = /* glsl */ `
         outer *
         0.32
       );
-
     /*
      * Inner layers get a slightly
      * sharper bend.
@@ -266,7 +232,6 @@ const plasmaVertexShader = /* glsl */ `
         uSeed
       ) *
       0.025;
-
     /*
      * Organic motion.
      */
@@ -282,7 +247,6 @@ const plasmaVertexShader = /* glsl */ `
         uInnerCapture *
         0.012
       );
-
     float fineFlow =
       sin(
         x * 7.2 +
@@ -295,7 +259,6 @@ const plasmaVertexShader = /* glsl */ `
         uInnerCapture *
         0.006
       );
-
     float audioLift =
       uBranch *
       inner *
@@ -305,7 +268,6 @@ const plasmaVertexShader = /* glsl */ `
         uInnerCapture *
         0.018
       );
-
     /*
      * Preserve the original horizontal wave.
      */
@@ -317,7 +279,6 @@ const plasmaVertexShader = /* glsl */ `
       ) *
       center *
       0.045;
-
     /*
      * Layer motion.
      */
@@ -330,7 +291,6 @@ const plasmaVertexShader = /* glsl */ `
       ) *
       center *
       0.012;
-
     /*
      * Final centerline.
      */
@@ -348,32 +308,27 @@ const plasmaVertexShader = /* glsl */ `
       ) *
       center *
       0.020;
-
     float y =
       centerLine +
       ribbon *
       thickness;
-
     /*
      * =======================================================
      * DEPTH
      * =======================================================
      */
-
     float depthWave =
       sin(
         x * 1.8 -
         uTime * 0.72 +
         uSeed
       );
-
     float depthFine =
       sin(
         x * 4.6 +
         uTime * 0.52 +
         uSeed * 1.4
       );
-
     float outerDepth =
       uBranch *
       outer *
@@ -382,7 +337,6 @@ const plasmaVertexShader = /* glsl */ `
         uInnerCapture *
         0.010
       );
-
     float innerDepth =
       uBranch *
       inner *
@@ -391,14 +345,12 @@ const plasmaVertexShader = /* glsl */ `
         uInnerCapture *
         0.065
       );
-
     float layerDepth =
       uLayer *
       (
         0.035 +
         center * 0.055
       );
-
     float organicDepth =
       depthWave *
       center *
@@ -406,7 +358,6 @@ const plasmaVertexShader = /* glsl */ `
       depthFine *
       center *
       0.008;
-
     /*
      * Inner capture gets stronger
      * front/back separation.
@@ -416,14 +367,12 @@ const plasmaVertexShader = /* glsl */ `
       uInnerCapture *
       inner *
       0.040;
-
     float z =
       outerDepth +
       innerDepth +
       layerDepth +
       organicDepth +
       captureDepth;
-
     /*
      * Explicit 3D depth stack.
      *
@@ -435,11 +384,9 @@ const plasmaVertexShader = /* glsl */ `
       0.155 +
       inner * 0.120 +
       center * 0.055;
-
     z +=
       uDepthBand *
       depthEnvelope;
-
     /*
      * Near the core, front layers move slightly toward
      * the viewer and back layers move slightly away.
@@ -450,10 +397,8 @@ const plasmaVertexShader = /* glsl */ `
       uDepthBand *
       inner *
       0.115;
-
     z +=
       depthBulge;
-
     /*
      * Small rotational twist by depth role.
      */
@@ -461,7 +406,6 @@ const plasmaVertexShader = /* glsl */ `
       uDepthRole *
       inner *
       0.035;
-
     /*
      * =======================================================
      * V5.2 FRONT / BACK CROSSING
@@ -484,13 +428,11 @@ const plasmaVertexShader = /* glsl */ `
           2.0
         )
       );
-
     float crossWave =
       sin(
         x * 1.85 +
         uCrossPhase
       );
-
     float crossDepth =
       crossWave *
       crossEnvelope *
@@ -499,17 +441,14 @@ const plasmaVertexShader = /* glsl */ `
         0.55 +
         inner * 0.95
       );
-
     /*
      * Keep the crossing concentrated near the core.
      */
     crossDepth *=
       0.32 +
       center * 0.68;
-
     z +=
       crossDepth;
-
     /*
      * Tiny vertical response makes the crossing
      * read as a 3D flow instead of a pure Z animation.
@@ -517,15 +456,12 @@ const plasmaVertexShader = /* glsl */ `
     y +=
       crossDepth *
       0.065;
-
     z +=
       ribbon *
       center *
       0.018;
-
     vDepth =
       z;
-
     /*
      * Energy.
      *
@@ -543,7 +479,6 @@ const plasmaVertexShader = /* glsl */ `
           2.0
         )
       );
-
     float energy =
       center *
       (
@@ -551,37 +486,30 @@ const plasmaVertexShader = /* glsl */ `
         boundaryEnergy *
         0.28
       );
-
     energy =
       mix(
         energy,
         energy * 1.45,
         uInnerCapture
       );
-
     vEnergy =
       clamp(
         energy,
         0.0,
         1.0
       );
-
     vec3 transformed =
       position;
-
     transformed.y =
       y;
-
     transformed.z =
       z;
-
     /*
      * Preserve the transformed local position for
      * procedural core occlusion in the fragment shader.
      */
     vLocalPosition =
       transformed;
-
     gl_Position =
       projectionMatrix *
       modelViewMatrix *

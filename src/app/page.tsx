@@ -1,5 +1,4 @@
 "use client";
-
 import { useState, useEffect } from "react";
 import ChiefBrain from "@/components/ChiefBrain";
 import {
@@ -17,7 +16,6 @@ import {
   PanelLeft,
   Radio,
 } from "lucide-react";
-
 export default function Home() {
   const [activeTab, setActiveTab] = useState("brain");
   const [voiceState, setVoiceState] = useState<
@@ -25,7 +23,6 @@ export default function Home() {
   >("listening");
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-
   useEffect(() => {
     const checkScreen = () => {
       const mobile = window.innerWidth < 768;
@@ -34,12 +31,10 @@ export default function Home() {
         setIsCollapsed(true);
       }
     };
-
     checkScreen();
     window.addEventListener("resize", checkScreen);
     return () => window.removeEventListener("resize", checkScreen);
   }, []);
-
   const navigation = [
     { id: "brain", label: "Chief Brain", icon: Cpu, milestone: "M1" },
     { id: "network", label: "Agent Network", icon: Network, milestone: "M2" },
@@ -69,15 +64,12 @@ export default function Home() {
       milestone: "M3",
     },
   ];
-
   const currentNav =
     navigation.find((item) => item.id === activeTab) || navigation[0];
-
   return (
     <main className="relative w-screen h-screen bg-[#020617] overflow-hidden flex font-sans bg-cyber-grid">
       {/* Scanlines Overlay */}
       <div className="absolute inset-0 scanlines z-10 pointer-events-none" />
-
       {/* 1. SIDEBAR NAVIGATION */}
       <aside
         className={`fixed md:relative z-40 h-full bg-[#020617]/95 md:bg-[#020617]/90 backdrop-blur-md border-r border-[#00f0ff]/15 py-4 flex flex-col shrink-0 transition-all duration-300 ease-in-out ${
@@ -100,7 +92,6 @@ export default function Home() {
               </div>
             </div>
           )}
-
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
             className="p-1.5 rounded-lg text-slate-400 hover:text-[#00f0ff] hover:bg-white/5 transition-colors mx-auto"
@@ -113,12 +104,10 @@ export default function Home() {
             )}
           </button>
         </div>
-
         <nav className="flex-1 space-y-1 overflow-y-auto">
           {navigation.map((item) => {
             const Icon = item.icon;
             const isSelected = activeTab === item.id;
-
             return (
               <button
                 key={item.id}
@@ -141,7 +130,6 @@ export default function Home() {
                   <Icon className="w-4 h-4 shrink-0" />
                   {!isCollapsed && <span>{item.label}</span>}
                 </div>
-
                 {!isCollapsed && (
                   <span
                     className={`text-[9px] font-mono px-1.5 py-0.5 rounded ${
@@ -157,15 +145,13 @@ export default function Home() {
             );
           })}
         </nav>
-
         <div className="pt-4 border-t border-[#00f0ff]/10 text-[10px] font-mono text-slate-400">
           {!isCollapsed ? (
             <div className="space-y-1">
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#00f0ff] animate-ping" />
                 <span>
-                  STATUS:{" "}
-                  <strong className="text-[#00f0ff]">ONLINE</strong>
+                  STATUS: <strong className="text-[#00f0ff]">ONLINE</strong>
                 </span>
               </div>
               <div className="text-[9px] text-slate-500 truncate">
@@ -179,7 +165,6 @@ export default function Home() {
           )}
         </div>
       </aside>
-
       {/* MOBILE TRIGGER BUTTON FOR SIDEBAR */}
       {isCollapsed && isMobile && (
         <button
@@ -189,12 +174,10 @@ export default function Home() {
           <PanelLeft className="w-5 h-5" />
         </button>
       )}
-
       {/* 2. MAIN PAGE STRUCTURE */}
       <div className="flex-1 relative h-full w-full">
         {/* Visual layer only. Layout remains owned by page.tsx. */}
         <ChiefBrain voiceState={voiceState} />
-
         {/* TOP BAR HUD */}
         <header
           className={`absolute top-3 ${
@@ -212,7 +195,6 @@ export default function Home() {
                 : `Active View Placeholder for ${currentNav.milestone}`}
             </p>
           </div>
-
           <div className="flex items-center gap-2 md:gap-6 text-[10px] md:text-xs font-mono">
             <div className="flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-[#00f0ff] animate-ping" />
@@ -223,14 +205,12 @@ export default function Home() {
             </div>
           </div>
         </header>
-
         {/* RIGHT TELEMETRY HUD PANEL */}
         <div className="absolute top-28 right-6 w-72 hud-panel p-4 rounded-xl z-20 space-y-4 text-xs font-mono opacity-80 hover:opacity-100 transition-opacity hidden md:block">
           <div className="text-[#00f0ff] font-bold border-b border-[#00f0ff]/20 pb-2 flex items-center gap-2">
             <Activity className="w-4 h-4" />
             SYSTEM TELEMETRY
           </div>
-
           <div>
             <div className="flex justify-between text-slate-300 mb-1">
               <span>CPU LOAD</span>
@@ -240,7 +220,6 @@ export default function Home() {
               <div className="bg-[#00f0ff] h-full w-[24%]" />
             </div>
           </div>
-
           <div>
             <div className="flex justify-between text-slate-300 mb-1">
               <span>MEMORY USAGE</span>
@@ -250,7 +229,6 @@ export default function Home() {
               <div className="bg-[#8b5cf6] h-full w-[20%]" />
             </div>
           </div>
-
           <div>
             <div className="flex justify-between text-slate-300 mb-1">
               <span>ACTIVE AGENTS</span>
@@ -260,7 +238,6 @@ export default function Home() {
               <div className="bg-emerald-400 h-full w-[100%]" />
             </div>
           </div>
-
           <div className="pt-2 border-t border-[#00f0ff]/10 space-y-1 text-[11px] text-slate-400">
             <div className="flex items-center gap-1.5 text-slate-300">
               <Terminal className="w-3.5 h-3.5 text-[#00f0ff]" />
@@ -274,7 +251,6 @@ export default function Home() {
             </p>
           </div>
         </div>
-
         {/* BOTTOM VOICE CONTROLS */}
         <div className="absolute bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 flex items-center justify-between gap-1.5 md:gap-3 hud-panel px-3 py-2 md:px-4 md:py-2.5 rounded-full z-20 w-[88%] max-w-md shadow-[0_0_20px_rgba(0,0,0,0.8)]">
           <button
@@ -288,7 +264,6 @@ export default function Home() {
             <Mic className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
             LISTENING
           </button>
-
           <button
             onClick={() => setVoiceState("processing")}
             className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-1.5 md:py-2 rounded-full text-[10px] md:text-xs font-semibold transition-all whitespace-nowrap ${
@@ -300,7 +275,6 @@ export default function Home() {
             <Cpu className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
             PROCESSING
           </button>
-
           <button
             onClick={() => setVoiceState("speaking")}
             className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-1.5 md:py-2 rounded-full text-[10px] md:text-xs font-semibold transition-all whitespace-nowrap ${

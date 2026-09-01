@@ -1,26 +1,14 @@
 "use client";
-
-import {
-  useEffect,
-  useMemo,
-} from "react";
-
+import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
-
 import * as THREE from "three";
-
-import {
-  filamentVertexShader,
-  filamentFragmentShader,
-} from "./shaders/filamentShader";
-
+import { filamentVertexShader } from "./shaders/filamentVertex";
+import { filamentFragmentShader } from "./shaders/filamentFragment";
 interface PlasmaFilamentsProps {
   audioLevel?: number;
 }
-
 const FIELD_WIDTH = 36.0;
 const FILAMENT_POINTS = 520;
-
 export default function PlasmaFilaments({
   audioLevel = 0,
 }: PlasmaFilamentsProps) {
@@ -42,40 +30,24 @@ export default function PlasmaFilaments({
         seed: 8.3,
       },
     ];
-
     return configs.map(({ branch, radius, seed }) => {
       const geometry = new THREE.BufferGeometry();
-
-      const positions = new Float32Array(
-        FILAMENT_POINTS * 3,
-      );
-
-      const uvs = new Float32Array(
-        FILAMENT_POINTS * 2,
-      );
-
+      const positions = new Float32Array(FILAMENT_POINTS * 3);
+      const uvs = new Float32Array(FILAMENT_POINTS * 2);
       for (let i = 0; i < FILAMENT_POINTS; i++) {
         const t = i / (FILAMENT_POINTS - 1);
         const x = (t - 0.5) * FIELD_WIDTH;
-
         positions[i * 3] = x;
         positions[i * 3 + 1] = 0;
         positions[i * 3 + 2] = 0;
-
         uvs[i * 2] = t;
         uvs[i * 2 + 1] = 0.5;
       }
-
       geometry.setAttribute(
         "position",
         new THREE.BufferAttribute(positions, 3),
       );
-
-      geometry.setAttribute(
-        "uv",
-        new THREE.BufferAttribute(uvs, 2),
-      );
-
+      geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
       const material = new THREE.ShaderMaterial({
         vertexShader: filamentVertexShader,
         fragmentShader: filamentFragmentShader,
@@ -98,21 +70,15 @@ export default function PlasmaFilaments({
             value: radius,
           },
           uDepthBand: {
-            value: branch * 0.90,
+            value: branch * 0.9,
           },
           uAudio: {
             value: 0,
           },
         },
       });
-
-      const line = new THREE.Line(
-        geometry,
-        material,
-      );
-
+      const line = new THREE.Line(geometry, material);
       line.frustumCulled = false;
-
       return {
         geometry,
         material,
@@ -120,26 +86,18 @@ export default function PlasmaFilaments({
       };
     });
   }, []);
-
   useFrame((state) => {
     const time = state.clock.getElapsedTime();
-    const audio = THREE.MathUtils.clamp(
-      audioLevel,
-      0,
-      1,
-    );
-
+    const audio = THREE.MathUtils.clamp(audioLevel, 0, 1);
     filaments.forEach(({ material }) => {
       material.uniforms.uTime.value = time;
-      material.uniforms.uAudio.value =
-        THREE.MathUtils.lerp(
-          material.uniforms.uAudio.value,
-          audio,
-          0.10,
-        );
+      material.uniforms.uAudio.value = THREE.MathUtils.lerp(
+        material.uniforms.uAudio.value,
+        audio,
+        0.1,
+      );
     });
   });
-
   useEffect(() => {
     return () => {
       filaments.forEach(({ geometry, material }) => {
@@ -148,14 +106,10 @@ export default function PlasmaFilaments({
       });
     };
   }, [filaments]);
-
   return (
     <group>
       {filaments.map(({ line }, index) => (
-        <primitive
-          key={`plasma-filament-${index}`}
-          object={line}
-        />
+        <primitive key={`plasma-filament-${index}`} object={line} />
       ))}
     </group>
   );
