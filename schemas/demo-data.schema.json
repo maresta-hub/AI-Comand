@@ -1,0 +1,385 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "health",
+    "voices",
+    "agents",
+    "approvals",
+    "views",
+    "services",
+    "events"
+  ],
+  "properties": {
+    "health": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/metric"
+      }
+    },
+    "voices": {
+      "type": "object",
+      "required": [
+        "Listening",
+        "Processing",
+        "Speaking"
+      ],
+      "properties": {
+        "Listening": {
+          "$ref": "#/definitions/voice"
+        },
+        "Processing": {
+          "$ref": "#/definitions/voice"
+        },
+        "Speaking": {
+          "$ref": "#/definitions/voice"
+        }
+      }
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/agent"
+      },
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/approval"
+      }
+    },
+    "views": {
+      "type": "object",
+      "required": [
+        "finance",
+        "knowledge",
+        "security",
+        "voice"
+      ],
+      "properties": {
+        "finance": {
+          "$ref": "#/definitions/view"
+        },
+        "knowledge": {
+          "$ref": "#/definitions/view"
+        },
+        "security": {
+          "$ref": "#/definitions/view"
+        },
+        "voice": {
+          "$ref": "#/definitions/view"
+        }
+      }
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/service"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/log"
+      }
+    }
+  },
+  "definitions": {
+    "metric": {
+      "type": "object",
+      "required": [
+        "label",
+        "value",
+        "detail"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "role",
+        "load",
+        "status",
+        "latency"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "load": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "status": {
+          "enum": [
+            "Online",
+            "Busy",
+            "Standby"
+          ]
+        },
+        "latency": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "agent",
+        "risk",
+        "state",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "agent": {
+          "type": "string"
+        },
+        "risk": {
+          "enum": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        "state": {
+          "enum": [
+            "Pending",
+            "Approved",
+            "Denied"
+          ]
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "detail",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    },
+    "voice": {
+      "type": "object",
+      "required": [
+        "text",
+        "frequency",
+        "intensity"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "frequency": {
+          "type": "number"
+        },
+        "intensity": {
+          "type": "number"
+        }
+      }
+    },
+    "view": {
+      "type": "object",
+      "required": [
+        "eyebrow",
+        "title",
+        "description",
+        "metrics",
+        "section",
+        "records",
+        "trend",
+        "log",
+        "alert"
+      ],
+      "properties": {
+        "eyebrow": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/metric"
+          }
+        },
+        "section": {
+          "type": "string"
+        },
+        "records": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/record"
+          }
+        },
+        "trend": {
+          "$ref": "#/definitions/trend"
+        },
+        "log": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/log"
+          }
+        },
+        "alert": {
+          "$ref": "#/definitions/alert"
+        }
+      }
+    },
+    "trend": {
+      "type": "object",
+      "required": [
+        "label",
+        "unit",
+        "style",
+        "hourly",
+        "weekly"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "style": {
+          "enum": [
+            "area",
+            "bars",
+            "wave"
+          ]
+        },
+        "hourly": {
+          "type": "array",
+          "minItems": 24,
+          "maxItems": 24,
+          "items": {
+            "type": "number"
+          }
+        },
+        "weekly": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "log": {
+      "type": "object",
+      "required": [
+        "time",
+        "detail"
+      ],
+      "properties": {
+        "time": {
+          "type": "string",
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "service": {
+      "type": "object",
+      "required": [
+        "name",
+        "status"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "alert": {
+      "type": "object",
+      "required": [
+        "title",
+        "detail",
+        "recordId"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recordId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,7 +1,9 @@
 "use client";
+import { seededRandom } from "./seededRandom";
 
 import {
   useEffect,
+  useRef,
   useMemo,
 } from "react";
 
@@ -9,7 +11,6 @@ import { useFrame } from "@react-three/fiber";
 
 import * as THREE from "three";
 
-import analyticFlowY from "./flow/analyticFlow";
 
 interface PlasmaWaveParticlesProps {
   audioLevel?: number;
@@ -268,6 +269,7 @@ export default function PlasmaWaveParticles({
 }: PlasmaWaveParticlesProps) {
   const data =
     useMemo(() => {
+      const random = seededRandom(174989);
       const count =
         3200;
 
@@ -303,7 +305,7 @@ export default function PlasmaWaveParticles({
       ) {
         const x =
           (
-            Math.random() -
+            random() -
             0.5
           ) * 10.8;
 
@@ -317,11 +319,11 @@ export default function PlasmaWaveParticles({
           );
 
         const isInner =
-          Math.random() >
+          random() >
           0.72;
 
         const sign =
-          Math.random() >
+          random() >
           0.5
             ? 1
             : -1;
@@ -329,14 +331,14 @@ export default function PlasmaWaveParticles({
         const radius =
           isInner
             ? 0.20 +
-              Math.random() * 0.14
+              random() * 0.14
             : 0.36 +
-              Math.random() * 0.38;
+              random() * 0.38;
 
         const wave =
           Math.sin(
             x * 1.30 +
-            Math.random() * 6.28
+            random() * 6.28
           );
 
         const y =
@@ -352,7 +354,7 @@ export default function PlasmaWaveParticles({
           center *
           0.035 +
           (
-            Math.random() -
+            random() -
             0.5
           ) *
           (
@@ -370,7 +372,7 @@ export default function PlasmaWaveParticles({
               : 0.11
           ) +
           (
-            Math.random() -
+            random() -
             0.5
           ) *
           (
@@ -394,7 +396,7 @@ export default function PlasmaWaveParticles({
           sign;
 
         seed[i] =
-          Math.random() *
+          random() *
           100.0;
 
         capture[i] =
@@ -406,9 +408,9 @@ export default function PlasmaWaveParticles({
           (
             isInner
               ? 0.55 +
-                Math.random() * 0.75
+                random() * 0.75
               : 0.38 +
-                Math.random() * 0.62
+                random() * 0.62
           );
       }
 
@@ -506,7 +508,10 @@ export default function PlasmaWaveParticles({
       });
     }, []);
 
+  // These persistent Three.js resources are updated by the render loop.
+  const runtimeRef = useRef({ material });
   useFrame((state) => {
+    const { material } = runtimeRef.current;
     material.uniforms
       .uTime.value =
       state.clock.getElapsedTime();

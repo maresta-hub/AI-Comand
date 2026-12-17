@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo } from "react";
+import { seededRandom } from "./seededRandom";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import analyticFlowY from "./flow/analyticFlow";
@@ -14,6 +15,7 @@ export default function PlasmaParticles({
   audioLevel = 0,
 }: PlasmaParticlesProps) {
   const particleData = useMemo(() => {
+    const random = seededRandom(10651);
     const count = 1600;
     const positions = new Float32Array(count * 3);
     const baseX = new Float32Array(count);
@@ -24,25 +26,25 @@ export default function PlasmaParticles({
     const capture = new Float32Array(count);
     const seed = new Float32Array(count);
     for (let i = 0; i < count; i++) {
-      const x = (Math.random() - 0.5) * 6.7;
+      const x = (random() - 0.5) * 6.7;
       const center = Math.exp(-Math.pow(Math.abs(x) / 1.85, 2));
-      const isInner = Math.random() > 0.7;
-      const branchSign = Math.random() > 0.5 ? 1 : -1;
+      const isInner = random() > 0.7;
+      const branchSign = random() > 0.5 ? 1 : -1;
       const orbitRadius = isInner
-        ? 0.24 + Math.random() * 0.1
-        : 0.46 + Math.random() * 0.25;
+        ? 0.24 + random() * 0.1
+        : 0.46 + random() * 0.25;
       const y =
         branchSign * orbitRadius * center * (isInner ? 0.86 : 0.72) +
-        (Math.random() * 2 - 1) * (isInner ? 0.012 : 0.018 + center * 0.05);
+        (random() * 2 - 1) * (isInner ? 0.012 : 0.018 + center * 0.05);
       const z =
-        (Math.random() * 2 - 1) * (isInner ? 0.045 : 0.035 + center * 0.1);
+        (random() * 2 - 1) * (isInner ? 0.045 : 0.035 + center * 0.1);
       baseX[i] = x;
       baseY[i] = y;
       baseZ[i] = z;
       branch[i] = branchSign;
       radius[i] = orbitRadius;
       capture[i] = isInner ? 1 : 0;
-      seed[i] = Math.random() * 100;
+      seed[i] = random() * 100;
       positions[i * 3] = x;
       positions[i * 3 + 1] = y;
       positions[i * 3 + 2] = z;
@@ -93,7 +95,10 @@ export default function PlasmaParticles({
       },
     });
   }, []);
+  // These persistent Three.js resources are updated by the render loop.
+  const runtimeRef = useRef({ particleMaterial });
   useFrame((state) => {
+    const { particleMaterial } = runtimeRef.current;
     const time = state.clock.getElapsedTime();
     const audio = THREE.MathUtils.clamp(audioLevel, 0, 1);
     particleMaterial.uniforms.uTime.value = time;

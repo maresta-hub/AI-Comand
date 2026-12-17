@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo } from "react";
+import { seededRandom } from "./seededRandom";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 interface PlasmaInnerCaptureProps {
@@ -229,8 +230,6 @@ function samplePath(
 const SIDE_BASE_AMPLITUDE = 0.115;
 const SIDE_SECONDARY_AMPLITUDE = 0.024;
 const SIDE_DETAIL_AMPLITUDE = 0.007;
-const RING4_SIDE_PHASE_SHIFT = Math.PI * 0.5;
-const RING4_SIDE_FREQ_SHIFT = 0.045;
 const SIDE_CROSS_ZONE = 2.7;
 function makeSoftGlowLine(
   config: StrandConfig,
@@ -620,13 +619,14 @@ function makeRing4GapVolume(
   };
 }
 function makeRing4GapParticles() {
+  const random = seededRandom(402733);
   const count = RING4_GAP_PARTICLES;
   const positions = new Float32Array(count * 3);
   const phase = new Float32Array(count);
   const width = new Float32Array(count);
   for (let i = 0; i < count; i++) {
-    phase[i] = Math.random();
-    width[i] = Math.random();
+    phase[i] = random();
+    width[i] = random();
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -772,6 +772,7 @@ function makeVerticalPlasmaShell(
   };
 }
 function makeVerticalPlasmaParticles() {
+  const random = seededRandom(501077);
   const count = VERTICAL_PLASMA_PARTICLES;
   const positions = new Float32Array(count * 3);
   const phase = new Float32Array(count);
@@ -779,10 +780,10 @@ function makeVerticalPlasmaParticles() {
   const shell = new Float32Array(count);
   const seed = new Float32Array(count);
   for (let i = 0; i < count; i++) {
-    phase[i] = Math.random() * Math.PI * 2;
-    ring[i] = Math.random() < 0.52 ? 3 : 4;
-    shell[i] = Math.random();
-    seed[i] = Math.random();
+    phase[i] = random() * Math.PI * 2;
+    ring[i] = random() < 0.52 ? 3 : 4;
+    shell[i] = random();
+    seed[i] = random();
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -809,12 +810,13 @@ function makeVerticalPlasmaParticles() {
   };
 }
 function makeParticles() {
+  const random = seededRandom(525016);
   const positions = new Float32Array(GAP_PARTICLES * 3);
   const phase = new Float32Array(GAP_PARTICLES);
   const width = new Float32Array(GAP_PARTICLES);
   for (let i = 0; i < GAP_PARTICLES; i++) {
-    phase[i] = Math.random();
-    width[i] = Math.random();
+    phase[i] = random();
+    width[i] = random();
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -1000,13 +1002,14 @@ export default function PlasmaInnerCapture({
     [],
   );
   const ring4PlasmaParticles = useMemo(() => {
+    const random = seededRandom(648593);
     const count = 320;
     const positions = new Float32Array(count * 3);
     const seeds = new Float32Array(count);
     const spread = new Float32Array(count);
     for (let i = 0; i < count; i++) {
-      seeds[i] = Math.random();
-      spread[i] = Math.random();
+      seeds[i] = random();
+      spread[i] = random();
     }
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -1046,7 +1049,10 @@ export default function PlasmaInnerCapture({
   );
   const ring4GapParticles = useMemo(() => makeRing4GapParticles(), []);
   const particles = useMemo(() => makeParticles(), []);
+  // These persistent Three.js resources are updated by the render loop.
+  const runtimeRef = useRef({ verticalPlasmaParticles, ring4PlasmaParticles, ring4GapParticles, particles });
   useFrame((state) => {
+    const { verticalPlasmaParticles, ring4PlasmaParticles, ring4GapParticles, particles } = runtimeRef.current;
     const time = state.clock.getElapsedTime();
     const targetAudio = THREE.MathUtils.clamp(audioLevel, 0, 1);
     const previous = Number(lines[0].material.userData.audio ?? 0);
@@ -1636,6 +1642,10 @@ export default function PlasmaInnerCapture({
       particles.material.dispose();
     };
   }, [
+    verticalRing3Shells,
+    verticalRing4Shells,
+    verticalPlasmaParticles.geometry,
+    verticalPlasmaParticles.material,
     lines,
     ring3GlowLines,
     ring3AtmosphereLines,

@@ -1,61 +1,30 @@
 "use client";
+
 import { Canvas } from "@react-three/fiber";
-import * as THREE from "three";
 import PlasmaField from "./plasma/PlasmaField";
-/* =========================================================
-   TYPES
-========================================================= */
-type VoiceState = "listening" | "processing" | "speaking";
-interface ChiefBrainProps {
-  audioLevel?: number;
-  voiceState?: VoiceState;
-}
-/* =========================================================
-   MAIN VISUAL
-========================================================= */
-function NeuralVisual({
-  audioLevel = 0,
-  voiceState = "listening",
-}: {
-  audioLevel?: number;
-  voiceState?: VoiceState;
-}) {
-  return (
-    <>
-      <PlasmaField audioLevel={audioLevel} voiceState={voiceState} />
-    </>
-  );
-}
-/* =========================================================
-   MAIN COMPONENT
-========================================================= */
-export default function ChiefBrain({
-  audioLevel = 0,
-  voiceState = "listening",
-}: ChiefBrainProps) {
+import type { PlasmaFieldProps } from "./plasma/fieldTypes";
+
+export default function ChiefBrain(props: PlasmaFieldProps) {
   return (
     <div
-      className="
-        relative
-        h-full
-        w-full
-        overflow-hidden
-        bg-[#000206]
-      "
+      className="energy-stage"
+      role="img"
+      aria-label={`Animated neural core, ${props.voiceState}`}
     >
       <Canvas
-        dpr={[1, 1.5]}
-        camera={{
-          position: [0, 0.75, 4.2],
-          fov: 45,
-        }}
+        dpr={[0.85, 1.4]}
         gl={{
-          antialias: true,
-          alpha: true,
+          alpha: false,
+          antialias: false,
           powerPreference: "high-performance",
         }}
+        fallback={
+          <p className="webgl-error">
+            Enable WebGL 2 to view the neural field.
+          </p>
+        }
       >
-        <NeuralVisual audioLevel={audioLevel} voiceState={voiceState} />
+        <PlasmaField {...props} />
       </Canvas>
     </div>
   );

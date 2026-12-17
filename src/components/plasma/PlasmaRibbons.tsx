@@ -1,4 +1,5 @@
 "use client";
+import { seededRandom } from "./seededRandom";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -237,7 +238,6 @@ const HOTSPOT_PARTICLES = 120;
 const DNA_MESH_POINTS = 320;
 const DNA_MESH_CROSS_STRIDE = 100;
 const DNA_PARTICLES_PER_GROUP = 2500;
-const DNA_STRANDS = 2;
 const FABRIC_PARTICLES_PER_GROUP = 3060;
 const OUTER_RIBBON_PARTICLES = 820;
 const HORIZONTAL_HELIX_POINTS = 420;
@@ -247,7 +247,6 @@ const HORIZONTAL_MESH_STEP = 20;
 const HORIZONTAL_MESH_CROSS_STEP = 18;
 const HORIZONTAL_GLOW_POINTS = 120;
 const HORIZONTAL_FLOW_SPEED = 1.34;
-const HORIZONTAL_FLOW_PULSE = 1.0;
 const LARGE_SPIRAL_POINTS = 560;
 const LARGE_SPIRAL_TURNS = 1.65;
 const LARGE_SPIRAL_SPEED = 0.175;
@@ -526,7 +525,7 @@ function buildStream(config: StreamConfig, time: number, audio: number) {
       Math.sin(theta * 0.3 + config.phase * 0.72) * config.wave * 0.46;
     const lateralSweep =
       Math.cos(theta * 0.52 + config.phase) * config.wave * 0.58;
-    let y =
+    const y =
       Math.sin(theta) * radius * 0.84 * breath +
       lobe +
       wideSweep +
@@ -946,7 +945,6 @@ function buildPlasmaWaveSheet(bandIndex: number, time: number) {
   for (let i = 0; i < PLASMA_WAVE_SHEET_POINTS; i++) {
     const u = i / (PLASMA_WAVE_SHEET_POINTS - 1);
     const x = (u * 2.0 - 1.0) * span;
-    const ax = Math.abs(x);
     /*
      * Wide field envelope. The wave gets larger as it approaches the
      * orbital body, then relaxes into the far horizontal tails.
@@ -1120,7 +1118,6 @@ function buildHorizontalHelix(
    * Outside the ring we smoothly transition into horizontal tails.
    */
   const orbitHalfWidth = ringRadius * 1.05;
-  const tailWidth = span - orbitHalfWidth;
   const clearance = CORE_ABSOLUTE_CLEARANCE + groupIndex * 0.025;
   for (let i = 0; i < HORIZONTAL_HELIX_POINTS; i++) {
     const u = i / (HORIZONTAL_HELIX_POINTS - 1);
@@ -1152,12 +1149,6 @@ function buildHorizontalHelix(
      * Horizontal tails continue outward from the orbit's
      * left/right tangent points.
      */
-    const side = x >= 0 ? 1 : -1;
-    const tailT = THREE.MathUtils.clamp(
-      (ax - orbitHalfWidth * 0.72) / (tailWidth + orbitHalfWidth * 0.28),
-      0,
-      1,
-    );
     const tailY =
       sign *
       (ringRadius * 0.18 +
@@ -1206,7 +1197,6 @@ function buildHorizontalPlasmaBody(
     const x = base[i * 3];
     const y = base[i * 3 + 1];
     const z = base[i * 3 + 2];
-    const length = Math.hypot(x, y);
     const safeAngle = Math.atan2(y, x);
     /*
      * Offset the body lines radially around the orbit.
@@ -1671,11 +1661,12 @@ export default function PlasmaRibbons({
     return output;
   }, []);
   const largeSpiralParticles = useMemo(() => {
+    const random = seededRandom(1082730);
     const output: LargeSpiralParticleRuntime[] = [];
     for (let strandIndex = 0; strandIndex < 2; strandIndex++) {
       const seed = new Float32Array(LARGE_SPIRAL_PARTICLES * 3);
       for (let i = 0; i < seed.length; i++) {
-        seed[i] = Math.random();
+        seed[i] = random();
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute(
@@ -1707,12 +1698,13 @@ export default function PlasmaRibbons({
     return output;
   }, []);
   const horizontalTransitionParticles = useMemo(() => {
+    const random = seededRandom(1106022);
     const output: HorizontalTransitionParticleRuntime[] = [];
     for (let groupIndex = 0; groupIndex < 3; groupIndex++) {
       for (let strandIndex = 0; strandIndex < 2; strandIndex++) {
         const seed = new Float32Array(HORIZONTAL_TRANSITION_PARTICLES * 3);
         for (let i = 0; i < seed.length; i++) {
-          seed[i] = Math.random();
+          seed[i] = random();
         }
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute(
@@ -1927,11 +1919,12 @@ edge * 0.45
     return output;
   }, []);
   const plasmaWaveSheetParticles = useMemo(() => {
+    const random = seededRandom(1248362);
     const output: PlasmaWaveSheetParticleRuntime[] = [];
     for (let bandIndex = 0; bandIndex < PLASMA_WAVE_SHEET_BANDS; bandIndex++) {
       const seed = new Float32Array(PLASMA_WAVE_SHEET_PARTICLES * 3);
       for (let i = 0; i < seed.length; i++) {
-        seed[i] = Math.random();
+        seed[i] = random();
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute(
@@ -2054,8 +2047,9 @@ edge * 0.45
     return { geometry, material, mesh } satisfies GapFieldRuntime;
   }, []);
   const gapParticles = useMemo(() => {
+    const random = seededRandom(1330531);
     const seed = new Float32Array(GAP_PARTICLES * 4);
-    for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
+    for (let i = 0; i < seed.length; i++) seed[i] = random();
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute(
       "position",
@@ -2265,11 +2259,12 @@ edge * 0.45
     return output;
   }, []);
   const horizontalHelixParticles = useMemo(() => {
+    const random = seededRandom(1467048);
     const output: HorizontalHelixParticlesRuntime[] = [];
     for (let groupIndex = 0; groupIndex < 3; groupIndex++) {
       for (let strandIndex = 0; strandIndex < 2; strandIndex++) {
         const seed = new Float32Array(HORIZONTAL_HELIX_PARTICLES * 3);
-        for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
+        for (let i = 0; i < seed.length; i++) seed[i] = random();
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute(
           "position",
@@ -2308,14 +2303,15 @@ edge * 0.45
     return output;
   }, []);
   const particles = useMemo(() => {
+    const random = seededRandom(1494869);
     const output: ParticleRuntime[] = [];
     for (let groupIndex = 0; groupIndex < 3; groupIndex++) {
       const seed = new Float32Array(PARTICLES_PER_GROUP * 4);
       for (let i = 0; i < PARTICLES_PER_GROUP; i++) {
-        seed[i * 4] = Math.random();
-        seed[i * 4 + 1] = Math.random();
-        seed[i * 4 + 2] = Math.random();
-        seed[i * 4 + 3] = 0.12 + Math.random() * 0.28;
+        seed[i * 4] = random();
+        seed[i * 4 + 1] = random();
+        seed[i * 4 + 2] = random();
+        seed[i * 4 + 3] = 0.12 + random() * 0.28;
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute(
@@ -2346,6 +2342,7 @@ edge * 0.45
     return output;
   }, []);
   const dnaParticles = useMemo(() => {
+    const random = seededRandom(1519455);
     const output: DnaRuntime[] = [];
     /*
      * Two DNA particle systems: Group 3 and Group 4.
@@ -2354,10 +2351,10 @@ edge * 0.45
     for (let groupIndex = 1; groupIndex < 3; groupIndex++) {
       const seed = new Float32Array(DNA_PARTICLES_PER_GROUP * 4);
       for (let i = 0; i < DNA_PARTICLES_PER_GROUP; i++) {
-        seed[i * 4] = Math.random();
-        seed[i * 4 + 1] = Math.random();
-        seed[i * 4 + 2] = Math.random();
-        seed[i * 4 + 3] = Math.random();
+        seed[i * 4] = random();
+        seed[i * 4 + 1] = random();
+        seed[i * 4 + 2] = random();
+        seed[i * 4 + 3] = random();
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute(
@@ -2386,11 +2383,12 @@ edge * 0.45
     return output;
   }, []);
   const hotspotParticles = useMemo(() => {
+    const random = seededRandom(1545335);
     const output: HotspotRuntime[] = [];
     for (let groupIndex = 0; groupIndex < 3; groupIndex++) {
       const seed = new Float32Array(HOTSPOTS_PER_GROUP * HOTSPOT_PARTICLES * 2);
       for (let i = 0; i < seed.length; i++) {
-        seed[i] = Math.random();
+        seed[i] = random();
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute(
@@ -2422,11 +2420,12 @@ edge * 0.45
     return output;
   }, []);
   const plasmaFabric = useMemo(() => {
+    const random = seededRandom(1568627);
     const output: PlasmaFabricRuntime[] = [];
     for (let groupIndex = 0; groupIndex < 3; groupIndex++) {
       const seed = new Float32Array(FABRIC_PARTICLES_PER_GROUP * 4);
       for (let i = 0; i < seed.length; i++) {
-        seed[i] = Math.random();
+        seed[i] = random();
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute(
@@ -2461,6 +2460,7 @@ edge * 0.45
     return output;
   }, []);
   const outerRibbons = useMemo(() => {
+    const random = seededRandom(1593860);
     const output: OuterRibbonRuntime[] = [];
     /*
      * Only Group 3 and Group 4 get the broader outer membrane.
@@ -2470,7 +2470,7 @@ edge * 0.45
     for (let groupIndex = 1; groupIndex < 3; groupIndex++) {
       const seed = new Float32Array(OUTER_RIBBON_PARTICLES * 4);
       for (let i = 0; i < seed.length; i++) {
-        seed[i] = Math.random();
+        seed[i] = random();
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute(
@@ -2559,11 +2559,12 @@ edge * 0.45
     return output;
   }, []);
   const hotspotHalos = useMemo(() => {
+    const random = seededRandom(1657266);
     const output: HotspotHaloRuntime[] = [];
     for (let groupIndex = 0; groupIndex < 3; groupIndex++) {
       const seed = new Float32Array(HOTSPOTS_PER_GROUP * 18 * 2);
       for (let i = 0; i < seed.length; i++) {
-        seed[i] = Math.random();
+        seed[i] = random();
       }
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute(
@@ -2591,7 +2592,10 @@ edge * 0.45
     }
     return output;
   }, []);
+  // These persistent Three.js resources are updated by the render loop.
+  const runtimeRef = useRef({ plasmaWaveSheetMesh, gapField, gapParticles });
   useFrame((state) => {
+    const { plasmaWaveSheetMesh, gapField, gapParticles } = runtimeRef.current;
     const time = state.clock.getElapsedTime();
     const rawAudio = THREE.MathUtils.clamp(audioLevel, 0, 1);
     const previousAudio = audioSmoothRef.current;

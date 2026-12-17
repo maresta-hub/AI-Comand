@@ -1,7 +1,7 @@
 "use client";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 interface PlasmaCoreProps {
   audioLevel?: number;
 }
@@ -432,7 +432,10 @@ export default function PlasmaCore({ audioLevel = 0 }: PlasmaCoreProps) {
       },
     });
   }, []);
+  // These persistent Three.js resources are updated by the render loop.
+  const runtimeRef = useRef({ material });
   useFrame((state) => {
+    const { material } = runtimeRef.current;
     material.uniforms.uTime.value = state.clock.getElapsedTime();
     material.uniforms.uAudio.value = THREE.MathUtils.lerp(
       material.uniforms.uAudio.value,
